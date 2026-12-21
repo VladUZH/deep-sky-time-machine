@@ -63,8 +63,10 @@ function cleanName(x: unknown) {
   return String(x ?? "").replace(/[<>&]/g, "").trim().slice(0, 60);
 }
 
-/** A phone or similar small touch screen (not a tablet): compact layout, landscape. */
-const PHONE = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
+/** A phone or similar small touch screen (not a tablet): compact layout, landscape. Checked again whenever the
+ *  window changes size (a foldable opening, a tablet's split screen, a device emulator switching off). */
+const isPhone = () => matchMedia("(pointer: coarse)").matches && Math.min(innerWidth, innerHeight) < 600;
+const PHONE = isPhone();
 
 /** Film mode (?film): the app is driven frame by frame by a scripted timeline (see film.ts) for video capture. */
 const FILM = new URLSearchParams(location.search).has("film");
@@ -247,7 +249,9 @@ async function main() {
   dial.describe = (t) => (t < 0.5 ? "Tonight" : `${fmtAhead(t)[0].toUpperCase()}${fmtAhead(t).slice(1)} · ${fmtYear(t)}`);
 
   // Phones (and other small touch screens) get the compact layout; tablets keep the desktop one.
-  if (PHONE) document.body.classList.add("phone");
+  const syncPhone = () => document.body.classList.toggle("phone", isPhone());
+  syncPhone();
+  window.addEventListener("resize", syncPhone);
   if (!state.intro) document.body.classList.add("interactive");
   else document.body.classList.add("in-intro");
   let introStart = 0; // clock time at which the intro (re)started
