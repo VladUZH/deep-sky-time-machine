@@ -7,9 +7,16 @@ neighbours arrive.
 > Working title. Milestones M1–M5 done: prototype, Galactic orbits, stars that age and die, uncertainty clouds,
 > stories and shareable links. Desktop only.
 
-<!-- TODO: hero GIF / video -->
+<p align="center">
+  <a href="https://deep-sky-time-machine.vercel.app">
+    <img src="docs/hero.gif" width="720" alt="Orion seen from Zürich: Betelgeuse explodes about 100,000 years from now, then more of Orion's giants follow within a million years, while the time dial runs along the bottom.">
+  </a>
+</p>
 
-**Live:** https://deep-sky-time-machine.vercel.app (desktop browsers)
+<p align="center">
+  <b><a href="https://deep-sky-time-machine.vercel.app">▶ Open the live sky: deep-sky-time-machine.vercel.app</a></b><br>
+  Free, no sign-up, in any desktop browser. · <a href="CONTRIBUTING.md#write-a-story">Write your own story</a>
+</p>
 
 ## Run it
 
