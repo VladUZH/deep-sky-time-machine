@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Deep Sky Time Machine</title>
+    <meta name="description" content="Watch the night sky from anywhere on Earth change over 100 million years. Built on real star motions and Galactic orbits." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23070b1c'/><circle cx='16' cy='16' r='3' fill='%23dce7ff'/><circle cx='9' cy='11' r='1.2' fill='%23ffd9a8'/><circle cx='23' cy='21' r='1.4' fill='%23a9c4ff'/></svg>" />
+  </head>
+  <body>
+    <canvas id="sky"></canvas>
+    <div id="labels"></div>
+
+    <div id="ui">
+      <header id="top-left">
+        <div class="brand">
+          <div class="mark"><span></span></div>
+          <div>
+            <div class="title">Deep Sky <em>Time Machine</em></div>
+            <div class="subtitle">The night sky over the next 100 million years</div>
+          </div>
+        </div>
+      </header>
+
+      <div id="actions">
+        <button id="stories-btn" class="chip action">
+          <svg viewBox="0 0 16 16"><path d="M8 1.5l1.6 4.2 4.4.3-3.4 2.8 1.1 4.3L8 10.7 4.3 13.1l1.1-4.3L2 6l4.4-.3z"/></svg>
+          <span>Stories</span>
+        </button>
+        <button id="share-btn" class="chip action" title="Copy a link to exactly this sky">
+          <svg viewBox="0 0 16 16"><path d="M6.5 9.5l3-3M5 8l-1.6 1.6a2.3 2.3 0 0 0 3.2 3.2L8.2 11M11 8l1.6-1.6a2.3 2.3 0 0 0-3.2-3.2L7.8 5"/></svg>
+          <span>Share</span>
+        </button>
+      </div>
+      <section id="stories" class="panel hidden">
+        <div class="eyebrow">Stories</div>
+        <h2>Guided journeys through time</h2>
+        <div class="story-list"></div>
+      </section>
+      <div id="story-bar" class="hidden">
+        <span id="story-name"></span>
+        <button id="story-prev" aria-label="Previous">‹</button>
+        <span id="story-count"></span>
+        <button id="story-next">Next</button>
+        <button id="story-exit" aria-label="Exit story">×</button>
+      </div>
+      <div id="toast"></div>
+
+      <aside id="facts" class="glass">
+        <div class="fact" data-fact="pole">
+          <div class="eyebrow">Pole star</div>
+          <div class="fval" id="fact-pole">—</div>
+          <div class="fsub" id="fact-pole-sub"></div>
+        </div>
+        <div class="fact" data-fact="bright">
+          <div class="eyebrow">Brightest star</div>
+          <div class="fval" id="fact-bright">—</div>
+          <div class="fsub" id="fact-bright-sub"></div>
+        </div>
+        <div class="fact" data-fact="near">
+          <div class="eyebrow" id="fact-near-eyebrow">Nearest star</div>
+          <div class="fval" id="fact-near">—</div>
+          <div class="fsub" id="fact-near-sub"></div>
+        </div>
+        <div class="fact" data-fact="sn">
+          <div class="eyebrow">Next supernova</div>
+          <div class="fval" id="fact-sn">—</div>
+          <div class="fsub" id="fact-sn-sub"></div>
+        </div>
+        <div class="fnote hidden" id="prec-note">Earth's axis is held where its model ends, at 200,000 years: its direction cannot be predicted further</div>
+      </aside>
+
+      <aside id="star-card" class="glass hidden" aria-live="polite">
+        <button class="close" aria-label="Close">×</button>
+        <div class="eyebrow" id="sc-eyebrow"></div>
+        <div class="sc-name" id="sc-name"></div>
+        <div class="sc-kind" id="sc-kind"></div>
+        <dl id="sc-rows"></dl>
+        <div class="sc-actions">
+          <button id="sc-follow" class="pill">Follow</button>
+          <button id="sc-future" class="pill warm"></button>
+        </div>
+      </aside>
+
+      <div id="caption"></div>
+      <button id="skip-intro" class="ghost-link">Skip intro <span>›</span></button>
+
+      <footer id="bottom">
+        <div id="readout">
+          <div id="read-t" title="Click to type a year: 12000, 1.5M, 50k or AD 3000">Tonight</div>
+          <div class="read-meta"><span id="read-year">Year 2026</span><span id="read-zone" class="zone-chip">Measured motion</span><span id="loading" class="loading-chip hidden">Loading orbits…</span><button id="to-now" class="mini hide" title="Back to tonight (Home)">↺ Tonight</button><button id="compare" class="mini hide" title="Hold to see tonight's figures and how far each star travelled (hold C)">◐ Hold to compare</button></div>
+        </div>
+        <div class="dial-row">
+          <div class="transport">
+            <button id="play" class="round" aria-label="Play" title="Play (Space)">
+              <svg viewBox="0 0 24 24" class="i-play"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+              <svg viewBox="0 0 24 24" class="i-pause"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+            </button>
+            <button id="speed" class="speed" title="Playback speed ([ and ]); R plays backwards">1,000 yr/s</button>
+            <div id="speed-menu" class="hidden" role="menu"></div>
+          </div>
+          <div id="dial-wrap"></div>
+        </div>
+      </footer>
+
+      <nav id="toggles">
+        <button data-toggle="lines" title="Constellation lines (L)">
+          <svg viewBox="0 0 20 20"><path d="M3 15 8 6l5 5 4-7"/><circle cx="3" cy="15" r="1.6"/><circle cx="8" cy="6" r="1.6"/><circle cx="13" cy="11" r="1.6"/><circle cx="17" cy="4" r="1.6"/></svg>
+          <span>Lines</span>
+        </button>
+        <button data-toggle="names" title="Names (N)">
+          <svg viewBox="0 0 20 20"><path d="M4 15 8.5 4h1L14 15M5.6 11h6.8"/></svg>
+          <span>Names</span>
+        </button>
+        <button data-toggle="milkyway" title="Milky Way (M)">
+          <svg viewBox="0 0 20 20"><path d="M2 14c5-1 7-7 16-8" stroke-width="3" opacity=".35"/><path d="M2 14c5-1 7-7 16-8"/></svg>
+          <span>Milky Way</span>
+        </button>
+        <button data-toggle="trails" title="Motion trails while time runs (T)">
+          <svg viewBox="0 0 20 20"><path d="M3 14 13 8" opacity=".45"/><path d="M8 11.2 13 8"/><circle cx="14.5" cy="7" r="1.8"/></svg>
+          <span>Trails</span>
+        </button>
+        <button data-toggle="uncertainty" title="Uncertainty: stars spread into clouds as their measurement errors grow with time (U)">
+          <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="1.6"/><circle cx="6" cy="8" r=".9"/><circle cx="13.5" cy="7" r=".9"/><circle cx="12.5" cy="13" r=".9"/><circle cx="7" cy="13.5" r=".9"/><circle cx="10" cy="10" r="7" opacity=".35"/></svg>
+          <span>Uncertainty</span>
+        </button>
+        <button data-toggle="frame" title="Sky held still: only the stars move. Earth's axis: the real tilt of the sky on this calendar night (F)">
+          <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5v3M10 13.5v3M3.5 10h3M13.5 10h3"/></svg>
+          <span id="frame-label">Sky held still</span>
+        </button>
+        <button id="about-btn" title="About the data">
+          <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 9v5M10 6.2v.1"/></svg>
+          <span>About</span>
+        </button>
+      </nav>
+
+      <section id="about" class="panel hidden" role="dialog" aria-label="About the data">
+        <button class="close" aria-label="Close">×</button>
+        <div class="panel-scroll">
+        <div class="eyebrow">How this works</div>
+        <h2>A real sky, moved honestly</h2>
+        <p>Every star is placed in 3-D from its measured parallax, then moved along its measured proper motion and radial velocity. Its brightness follows its changing distance. Earth's axis precesses using the long-term model of Vondrák, Capitaine &amp; Wallace (2011), valid to ±200,000 years. Beyond that the axis is held at its last modelled direction.</p>
+        <ul class="honesty">
+          <li><b>0–100,000 years · projected from measurements.</b> Straight-line motion from catalogue astrometry. Every future position is a projection, but here the measurements dominate.</li>
+          <li><b>100,000 years–10 million years · modelled.</b> Up to 0.5 million years the straight lines are simply extended. From 0.5 million years every star, and the Sun, follows an orbit integrated through a model of the Milky Way (galpy, MWPotential2014). The Milky Way itself turns overhead as the Sun travels around the Galaxy.</li>
+          <li><b>10–100 million years · statistical.</b> Today's catalogue cannot see far enough to know our future neighbours, so the sky is filled more and more with statistical stars: drawn to match today's measured density, brightness and motions of stars near the Sun, then integrated along real orbits. The readout shows their share.</li>
+          <li><b>Radial velocities</b> come from the HYG compilation, with <span id="stat-gaia">—</span> gaps filled from Gaia DR3 (error ≤ 5 km/s). <span id="stat-norv">—</span> of the stars shown still have none, so for them only the sideways motion is shown.</li>
+          <li><b>“Sky held still”</b> freezes the orientation of tonight's sky so you can watch the stars themselves move. The celestial pole marker shows where Earth's axis points. Switch to <b>“Earth's axis”</b> to see the whole sky tilt as the axis precesses.</li>
+          <li><b>Uncertainty is shown, not hidden.</b> Every parallax and proper motion has an error bar (Hipparcos, van Leeuwen 2007), and those errors grow with time. The 900 brightest stars are each drawn as 24 Monte Carlo samples that drift apart into a cloud; every other star blurs into a fainter disc as its position becomes uncertain. Toggle it with U.</li>
+          <li><b>Stars age and die.</b> Each star's mass and stage are estimated from its colour, brightness and spectral type. Stars swell into redder giants, then either fade into white dwarfs or, above 8 solar masses, explode as supernovae. Ages of individual stars are poorly known, so most death times are model estimates, uncertain by tens of percent. For 16 famous stars (Betelgeuse, Antares, Rigel, Spica, Deneb and others) the timing comes from published studies instead, and the caption names the source and range. A supernova's flash really lasts a few months; it is shown slowed down. Remnant nebulae expand and fade over ~150,000 years.</li>
+          <li>Dust is ignored, so distant supernovae look brighter than they would. The Milky Way glow is a painted model.</li>
+          <li><b>Light-travel time is ignored.</b> The sky shows where stars are at each moment. Their light takes from 4 to a few thousand years to reach us: tiny next to the spans shown here, but a supernova dated here would be seen that much later.</li>
+          <li><b>Click any star</b> for its distance, motion and fate, and to follow it through time. Hold <b>C</b> to compare with tonight's sky. Click the date to type one.</li>
+        </ul>
+        <div class="credits">
+          Stars: HYG Database v4.1 (Hipparcos, Yale, Gliese; with Gaia data), CC BY-SA 4.0, astronexus.com. ·
+          Constellation figures: Stellarium “Modern” sky culture, CC BY-SA. ·
+          Radial velocities: ESA Gaia DR3 (Gaia Collaboration 2023), ESA/Gaia/DPAC. · Orbits: galpy (Bovy 2015), MWPotential2014. · Precession: IAU SOFA/ERFA. · Coastlines: Natural Earth.
+        </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

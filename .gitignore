@@ -1,0 +1,7 @@
+node_modules/
+dist/
+pipeline/.venv/
+pipeline/cache/
+__pycache__/
+.DS_Store
+video/
