@@ -6,7 +6,8 @@ through the future sky that anyone can watch on the site. Bug reports and ideas 
 ## Write a story
 
 A story is one small JSON file in [`web/stories/`](web/stories). When your pull request is merged it appears
-in the app's Stories panel for everyone, credited to you ("by @yourname").
+in the app's Stories panel for everyone, credited to you ("by @yourname"), under
+[CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0).
 
 ### 1. Find your moments in the app
 
@@ -107,4 +108,7 @@ Not ready to write JSON? [Suggest a story idea](../../issues/new?template=story-
 - **Code:** the app is in `web/` (Vite, TypeScript, three.js), the data pipeline in `pipeline/` (Python). See the
   README for how to run both. Run `npm run build` in `web/` before opening a pull request.
 
-By contributing you agree that your contribution is published under this repository's licence.
+## Licences
+
+By contributing you agree that your contribution is published under this repository's licences: code under
+[MIT](LICENSE), stories under [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0), credited to you by your `by` field.

@@ -229,7 +229,10 @@ web/             static site (Vite + TypeScript + three.js)
 - Orbits: galpy (Bovy 2015, ApJS 216, 29), MWPotential2014.
 - Precession: IAU SOFA via ERFA (pyerfa).
 - Coastlines: Natural Earth via `world-atlas`.
-- Code licence: to be decided.
+
+**Licences.** Code: [MIT](LICENSE). Stories (`web/stories/`) and the generated star data (`web/public/data/`):
+[CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0), as the star catalogue and constellation figures they are built from
+require. Reusing the data or a story means crediting it and sharing changes under the same licence.
 
 ## Hosting and analytics
 
