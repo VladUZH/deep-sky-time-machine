@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Development only (not part of the build): the app as it looks on a phone, upright and sideways, side by side.
+     Open http://localhost:5173/phone.html. Each frame is a real phone-sized window running the app with ?phone=1. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Phone preview · Deep Sky Time Machine</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #111318; color: #c9d2ea; font: 13px system-ui, sans-serif; }
+      .row { display: flex; gap: 28px; align-items: center; justify-content: center; height: 100%; padding: 16px; box-sizing: border-box; }
+      figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      .phone { border: 10px solid #000; border-radius: 34px; overflow: hidden; box-shadow: 0 0 0 1px #2a2f3a, 0 20px 60px rgba(0, 0, 0, 0.6); background: #000; }
+      iframe { border: 0; display: block; transform-origin: 0 0; }
+      figcaption { opacity: 0.7; }
+      .bar { position: fixed; top: 10px; left: 50%; translate: -50% 0; display: flex; gap: 8px; }
+      .bar a { color: #ffc98a; text-decoration: none; border: 1px solid #3a3f4c; border-radius: 999px; padding: 4px 12px; }
+    </style>
+  </head>
+  <body>
+    <div class="bar"><a href="?">Intro</a><a href="?q=intro=0">Skip intro</a><a href="?q=intro=0%26t=1200000">1.2 Myr</a><a href="?q=story=orion">Orion story</a></div>
+    <div class="row" id="row"></div>
+    <script>
+      const q = new URLSearchParams(location.search).get("q") ?? "";
+      const src = `/?phone=1${q ? "&" + q : ""}`;
+      const devices = [["Upright", 390, 844], ["Sideways", 844, 390]];
+      const row = document.getElementById("row");
+      const fit = () => {
+        row.innerHTML = "";
+        // Scale both phones to fit the window, keeping their real CSS size inside.
+        const totalW = 390 + 844 + 28 + 80, maxH = 844 + 60;
+        const k = Math.min(1, (innerWidth - 40) / totalW, (innerHeight - 70) / maxH);
+        for (const [name, w, h] of devices) {
+          row.insertAdjacentHTML("beforeend",
+            `<figure><div class="phone" style="width:${w * k}px;height:${h * k}px"><iframe src="${src}" width="${w}" height="${h}" style="transform:scale(${k})"></iframe></div><figcaption>${name} · ${w}×${h}</figcaption></figure>`);
+        }
+      };
+      fit();
+      let t; addEventListener("resize", () => (clearTimeout(t), (t = setTimeout(fit, 300))));
+    </script>
+  </body>
+</html>

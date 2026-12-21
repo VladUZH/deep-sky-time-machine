@@ -731,3 +731,58 @@ body.phone #about h2 { font-size: 22px; }
 body.phone .lbl.star { font-size: 11px; }
 body.phone .lbl.con { font-size: 9px; }
 body.phone .lbl.compass { font-size: 11.5px; }
+
+/* ---------------------------------------------------------- phones, held upright (body.phone.upright) */
+/* Top: brand and place on the left, the facts peek beside the place, stories and share below. */
+body.phone.upright .title { font-size: 16px; }
+body.phone.upright #facts { top: 46px; width: min(190px, calc(100vw - 168px)); }
+body.phone.upright #facts-toggle { height: 30px; font-size: 11.5px; padding: 0 10px 0 12px; }
+body.phone.upright #actions { top: 84px; }
+
+/* Bottom: the readout, then a full-width dial, then play and speed on one row within thumb reach. */
+body.phone.upright #bottom { left: calc(var(--sl) + 16px); right: calc(var(--sr) + 16px); width: auto; translate: none; bottom: var(--sb); } /* room for "Now", "100 Myr" and the knob */
+body.phone.upright .dial-row { flex-direction: column; align-items: stretch; gap: 0; }
+body.phone.upright #dial-wrap { order: 1; }
+body.phone.upright .transport { order: 2; flex-direction: row; justify-content: center; margin: 2px 0 0; gap: 12px; align-self: center; }
+/* The row itself must not catch touches meant for Skip intro or Layers at the screen's corners. */
+body.phone.upright #ui #bottom > .dial-row { pointer-events: none; }
+body.phone.upright #ui #bottom > .dial-row > * { pointer-events: auto; }
+body.phone.upright #read-t { font-size: 34px; }
+body.phone.upright #read-t .unit { font-size: 16px; }
+body.phone.upright #readout { margin-bottom: 4px; }
+body.phone.upright .dial text { font-size: 34px; }
+body.phone.upright .dial text.odd { display: none; }
+body.phone.upright .dial .knob { r: 17px; }
+body.phone.upright .dial .halo { r: 34px; }
+body.phone.upright .dial line.minor { display: none; }
+body.phone.upright .dial .sn-mark circle:not(.hitc):not(.ring) { r: 4.5px; }
+body.phone.upright .dial .sn-mark .ring { r: 9px; }
+body.phone.upright .dial-tip { bottom: calc(100% + 6px); }
+body.phone.upright .dial-tip.rich { width: min(300px, calc(100vw - 32px)); }
+body.phone.upright #layers-btn { bottom: calc(var(--sb) + 2px); }
+body.phone.upright #toggles { bottom: calc(var(--sb) + 48px); }
+body.phone.upright #skip-intro { bottom: calc(var(--sb) + 2px); }
+body.phone.upright #speed-menu { bottom: calc(100% + 6px); max-height: 60dvh; }
+
+/* Captions under the top bar, full width. */
+body.phone.upright #caption, body.phone.upright.interactive #caption { top: 126px; width: calc(100vw - 32px); min-width: 0; }
+body.phone.upright .cap-title { font-size: 24px; }
+body.phone.upright .cap-sub { font-size: 13px; }
+
+/* Star card, story bar and toast. */
+body.phone.upright #star-card { top: 46px; left: var(--sl); right: var(--sr); width: auto; max-height: calc(100dvh - 46px - 230px); }
+body.phone.upright #story-bar { bottom: calc(var(--sb) + 168px); max-width: calc(100vw - 24px); }
+body.phone.upright #story-name { display: none; }
+body.phone.upright #toast { bottom: calc(var(--sb) + 214px); }
+
+/* Panels: full-width sheets. */
+body.phone.upright #stories, body.phone.upright #about, body.phone.upright .panel.location {
+  left: var(--sl); right: var(--sr); width: auto; top: 10px; bottom: auto; max-height: calc(100dvh - 20px);
+}
+/* The location panel lives inside the top-left block: size it from the screen, not from that block. */
+body.phone.upright .panel.location { flex-direction: column; align-items: stretch; top: 0; left: 0; right: auto;
+  width: calc(100vw - var(--sl) - var(--sr)); max-height: calc(100dvh - 20px); overflow: auto; }
+body.phone.upright .panel.location canvas { width: min(240px, 60vw); height: min(240px, 60vw); align-self: center; }
+body.phone.upright .loc-side { width: auto; }
+body.phone.upright .results { max-height: 30dvh; }
+body.phone.upright .signs { grid-template-columns: repeat(4, 1fr); }

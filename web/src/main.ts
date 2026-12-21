@@ -65,7 +65,8 @@ function cleanName(x: unknown) {
 
 /** A phone or similar small touch screen (not a tablet): compact layout, landscape. Checked again whenever the
  *  window changes size (a foldable opening, a tablet's split screen, a device emulator switching off). */
-const isPhone = () => matchMedia("(pointer: coarse)").matches && Math.min(innerWidth, innerHeight) < 600;
+const FORCE_PHONE = new URLSearchParams(location.search).get("phone") === "1"; // preview the phone layout anywhere
+const isPhone = () => FORCE_PHONE || (matchMedia("(pointer: coarse)").matches && Math.min(innerWidth, innerHeight) < 600);
 const PHONE = isPhone();
 
 /** Film mode (?film): the app is driven frame by frame by a scripted timeline (see film.ts) for video capture. */
@@ -249,9 +250,25 @@ async function main() {
   dial.describe = (t) => (t < 0.5 ? "Tonight" : `${fmtAhead(t)[0].toUpperCase()}${fmtAhead(t).slice(1)} · ${fmtYear(t)}`);
 
   // Phones (and other small touch screens) get the compact layout; tablets keep the desktop one.
-  const syncPhone = () => document.body.classList.toggle("phone", isPhone());
+  // Upright phones see a tall, narrow sky: the same horizontal field of view would leave most of the screen
+  // below the horizon, so every framing is tighter there (and loosens again when the phone turns).
+  const UPRIGHT_FOV = 0.68;
+  let upright = false;
+  const fovK = () => (upright ? UPRIGHT_FOV : 1);
+  const syncPhone = () => {
+    const phone = isPhone(), up = phone && innerHeight > innerWidth;
+    document.body.classList.toggle("phone", phone);
+    document.body.classList.toggle("upright", up);
+    if (up !== upright) state.fov = clamp(state.fov * (up ? UPRIGHT_FOV : 1 / UPRIGHT_FOV), 18 * DEG, 190 * DEG);
+    upright = up;
+  };
   syncPhone();
+  // Upright, the controls take the bottom of a tall screen: look a little higher, so the horizon sits just above
+  // them instead of a band of dark ground (unless a shared link says where to look).
+  if (upright && !new URLSearchParams(location.search).has("alt")) state.alt = 47 * DEG;
   window.addEventListener("resize", syncPhone);
+  // Upright works, but sideways shows the most sky: say so once, gently, after the first moments.
+  if (upright && !FILM) setTimeout(() => upright && showToast("Tip: turn your phone sideways for the widest sky"), 6000);
   if (!state.intro) document.body.classList.add("interactive");
   else document.body.classList.add("in-intro");
   let introStart = 0; // clock time at which the intro (re)started
@@ -702,6 +719,7 @@ async function main() {
       );
       capEl.classList.toggle("has-actions", !!opts.actions);
       capEl.classList.add("show");
+      setTimeout(refreshBlockers, 0); // (deferred: captions can be shown before the label code below is set up)
     }, 450);
   }
   function hideCaption() {
@@ -709,6 +727,7 @@ async function main() {
     capHideAt = 0;
     clearTimeout(capTimer);
     capEl.classList.remove("show", "has-actions");
+    setTimeout(refreshBlockers, 0);
   }
   /** The end of the intro: three ways in. */
   function showChoices() {
@@ -734,9 +753,11 @@ async function main() {
   // Keep sky labels out from under the interface panels.
   let blockers: DOMRect[] = [];
   const refreshBlockers = () =>
-    (blockers = ["#top-left", "#actions", "#story-bar", "#facts", "#star-card", "#toggles", "#readout", "#dial-wrap", "#play", "#film-cap"]
+    (blockers = ["#top-left", "#actions", "#story-bar", "#facts", "#star-card", "#toggles", "#readout", "#dial-wrap", "#play", "#film-cap", "#caption", "#layers-btn"]
       .map((s) => $(s))
       .filter((el) => el && getComputedStyle(el).visibility !== "hidden" && getComputedStyle(el).display !== "none" && (!FILM || el.id !== "film-cap" || +el.style.opacity > 0.02))
+      // On a phone's small screen, names under a caption make both unreadable; desktop has room for both.
+      .filter((el) => el.id !== "caption" || (document.body.classList.contains("phone") && el.classList.contains("show")))
       .map((el) => el.getBoundingClientRect()));
   refreshBlockers();
   window.addEventListener("resize", refreshBlockers);
@@ -746,9 +767,10 @@ async function main() {
   // Sky labels claim a box; a later label that would overlap one already placed is skipped.
   let placed: number[] = [];
   const label = (x: number, y: number, text: string, cls: string, opacity = 1, avoid = false, centred = false) => {
-    if (blocked(x, y)) return;
+    const w = text.length * (cls.includes("con") || cls.includes("pole") ? 8.2 : 6.6) + 6, h = 15;
+    // Both ends of the text must be clear of panels and captions, not just where it starts.
+    if (blocked(x, y) || (text && blocked(centred ? x + w / 2 : x + w, y)) || (text && centred && blocked(x - w / 2, y))) return;
     if (avoid) {
-      const w = text.length * (cls.includes("con") ? 8.2 : 6.6) + 6, h = 15;
       const x0 = centred ? x - w / 2 : x, y0 = centred ? y - h / 2 : y - 4;
       for (let k = 0; k < placed.length; k += 4)
         if (x0 < placed[k + 2] && x0 + w > placed[k] && y0 < placed[k + 3] && y0 + h > placed[k + 1]) return;
@@ -1166,7 +1188,7 @@ async function main() {
   function storyCamera(eq2hor: M3, P: M3, tJ: number) {
     if (!story || story.free) return;
     const st = story.def.steps[story.i];
-    if (st.fov) state.fov += (st.fov * DEG - state.fov) * 0.04;
+    if (st.fov) state.fov += (st.fov * DEG * fovK() - state.fov) * 0.04;
     if (!st.target) return;
     const dir = targetDir(st.target, tJ - EPOCH_OFFSET, P);
     if (!dir) return;
@@ -1320,7 +1342,7 @@ async function main() {
     const name = snName(e);
     bringIntoView(dir, name, true);
     setFocus({ dir: () => dir, until: e.t + lead });
-    state.fov = Math.min(state.fov, 90 * DEG);
+    state.fov = Math.min(state.fov, 90 * DEG * fovK());
     showCaption(`Watching ${name}`, `${cap(fmtSpan(lead))} before it explodes${e.ref ? ", by the published estimate" : ", by this model's estimate"}. Keep your eyes here.`, 6, "", { eyebrow: "Supernova ahead" });
   }
 
@@ -1887,8 +1909,8 @@ async function main() {
       let dAz = az - state.az;
       dAz = Math.atan2(Math.sin(dAz), Math.cos(dAz));
       state.az += dAz * k;
-      state.alt += (clamp(alt + 1 * DEG, 18 * DEG, 62 * DEG) - state.alt) * k;
-      state.fov += (100 * DEG - state.fov) * (clock - introStart < 1 ? 1 : 0.02);
+      state.alt += (clamp(alt + (upright ? 16 : 1) * DEG, 18 * DEG, 66 * DEG) - state.alt) * k;
+      state.fov += (100 * DEG * fovK() - state.fov) * (clock - introStart < 1 ? 1 : 0.02);
     }
     // Deep time: from 0.5 Myr, stars follow integrated orbits (loaded per chapter as you travel).
     const deepName = deep.chapterFor(state.t);
@@ -2236,24 +2258,9 @@ function webgl2Available() {
   }
 }
 
-/** Phones held upright: ask for landscape (the notice goes away by itself when the phone turns). */
-function rotateNotice() {
-  document.body.insertAdjacentHTML(
-    "beforeend",
-    `<div class="small-screen rotate"><div class="fatal-card"><svg class="rotate-icon" viewBox="0 0 64 64"><rect x="22" y="8" width="20" height="36" rx="4"/><path d="M14 50c6 6 18 8 28 4M42 54l2-6-6-1"/></svg><div class="eyebrow">Deep Sky Time Machine</div><h2>Turn your phone sideways</h2><p>The sky needs the width: 100 million years of it, from wherever you stand.</p><div class="row"><button class="ghost" id="ss-go">Look anyway</button></div></div></div>`,
-  );
-  const el = document.querySelector<HTMLElement>(".small-screen.rotate")!;
-  let dismissed = false;
-  document.getElementById("ss-go")!.addEventListener("click", () => ((dismissed = true), el.remove()));
-  const portrait = matchMedia("(orientation: portrait)");
-  const sync = () => !dismissed && el.classList.toggle("gone", !portrait.matches);
-  portrait.addEventListener("change", sync);
-  sync();
-}
-
 /** Tiny desktop windows: say so kindly, and let people look anyway. */
 function smallScreenNotice() {
-  if (PHONE) return rotateNotice();
+  if (PHONE) return; // phones have their own layouts, upright and sideways
   if (window.innerWidth >= 760 && window.innerHeight >= 480) return;
   document.body.insertAdjacentHTML(
     "beforeend",

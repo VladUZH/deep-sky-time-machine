@@ -61,7 +61,8 @@ export class Dial {
       const u = k === 0 ? 0 : tToU(Math.pow(10, k));
       const x = xOf(u), [nx, ny] = normalAt(x), y = yOf(x);
       ticks.push(`<line class="major" x1="${x - nx * 2}" y1="${y - ny * 2}" x2="${x + nx * 13}" y2="${y + ny * 13}"/>`);
-      labels.push(`<text x="${x + nx * 30}" y="${y + ny * 30}" text-anchor="middle">${names[k]}</text>`);
+      // Every other label can be dropped on narrow screens (class "odd").
+      labels.push(`<text class="tick-label${k % 2 ? " odd" : ""}" x="${x + nx * 30}" y="${y + ny * 30}" text-anchor="middle">${names[k]}</text>`);
       if (k < DECADES)
         for (let m = 2; m <= 9; m++) {
           const um = tToU(m * Math.pow(10, k));
