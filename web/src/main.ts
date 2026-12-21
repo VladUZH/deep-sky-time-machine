@@ -63,6 +63,9 @@ function cleanName(x: unknown) {
   return String(x ?? "").replace(/[<>&]/g, "").trim().slice(0, 60);
 }
 
+/** A phone or similar small touch screen (not a tablet): compact layout, landscape. */
+const PHONE = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
+
 /** Film mode (?film): the app is driven frame by frame by a scripted timeline (see film.ts) for video capture. */
 const FILM = new URLSearchParams(location.search).has("film");
 export type SnPolicy = { only?: Set<string>; style: "hero" | "large" | "medium" | "sparkle" | "none"; remnants?: number };
@@ -133,6 +136,8 @@ const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const setText = (el: HTMLElement, v: string) => { if (el.textContent !== v) el.textContent = v; };
 const setHTML = (el: HTMLElement, v: string) => { if (el.dataset.html !== v) (el.dataset.html = v), (el.innerHTML = v); };
 const setClass = (el: HTMLElement, v: string) => { if (el.className !== v) el.className = v; };
+/** A calendar year: "2027", "12,026" (a thousands comma only from 10,000, as years are usually written). */
+const calYear = (y: number) => (y < 10000 ? String(y) : y.toLocaleString("en-US"));
 const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 /** Try a download up to three times, a few seconds apart (a dropped connection is usually brief). */
 function retry<T>(load: () => Promise<T>, tries = 3): Promise<T> {
@@ -238,9 +243,11 @@ async function main() {
     : t < 1.5 ? "1 year from now"
     : t < 1e6 ? `${Math.round(t).toLocaleString("en-US")} years from now`
     : `${+(t / 1e6).toFixed(t < 1e7 ? 2 : 1)} million years from now`;
-  const fmtYear = (t: number) => (t < 1e6 ? `year ${Math.round(NOW_YEAR + t).toLocaleString("en-US")}` : `year ${+(t / 1e6).toFixed(t < 1e7 ? 2 : 1)} million`);
+  const fmtYear = (t: number) => (t < 1e6 ? `year ${calYear(Math.round(NOW_YEAR + t))}` : `year ${+(t / 1e6).toFixed(t < 1e7 ? 2 : 1)} million`);
   dial.describe = (t) => (t < 0.5 ? "Tonight" : `${fmtAhead(t)[0].toUpperCase()}${fmtAhead(t).slice(1)} · ${fmtYear(t)}`);
 
+  // Phones (and other small touch screens) get the compact layout; tablets keep the desktop one.
+  if (PHONE) document.body.classList.add("phone");
   if (!state.intro) document.body.classList.add("interactive");
   else document.body.classList.add("in-intro");
   let introStart = 0; // clock time at which the intro (re)started
@@ -364,6 +371,25 @@ async function main() {
       syncToggles();
     }),
   );
+  // Phones: the layer switches fold behind one button, and the facts behind a one-line peek.
+  const layersBtn = $("#layers-btn"), factsToggle = $("#facts-toggle");
+  const setOpen = (cls: string, btn: HTMLElement, on: boolean) => {
+    document.body.classList.toggle(cls, on);
+    btn.setAttribute("aria-expanded", String(on));
+  };
+  layersBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setOpen("layers-open", layersBtn, !document.body.classList.contains("layers-open"));
+  });
+  factsToggle.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setOpen("facts-open", factsToggle, !document.body.classList.contains("facts-open"));
+  });
+  document.addEventListener("pointerdown", (e) => {
+    const t = e.target as HTMLElement;
+    if (!t.closest("#toggles, #layers-btn")) setOpen("layers-open", layersBtn, false);
+    if (!t.closest("#facts")) setOpen("facts-open", factsToggle, false);
+  });
   const syncToggles = () => {
     const on: Record<string, boolean> = {
       lines: state.showLines, names: state.showNames, milkyway: state.showMilkyWay, frame: true, trails: state.showTrails, uncertainty: state.showUncertainty,
@@ -380,6 +406,7 @@ async function main() {
   const about = $("#about"), storiesPanel = $("#stories");
   const setAbout = (open: boolean) => {
     about.classList.toggle("hidden", !open);
+    if (open) document.body.classList.remove("layers-open");
     if (open) {
       interaction("about");
       endIntro();
@@ -433,6 +460,7 @@ async function main() {
     setCompare(true);
   });
   for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) compareBtn.addEventListener(ev, () => setCompare(false));
+  compareBtn.addEventListener("contextmenu", (e) => e.preventDefault()); // a long press on a phone is a hold, not a menu
 
   // Click the date to type one: 12000, 1.5M, 50k, 3 Myr, AD 3000, year 14000.
   const readTEl = $("#read-t");
@@ -532,41 +560,93 @@ async function main() {
   });
   window.addEventListener("blur", () => setCompare(false));
 
-  // Look around: drag the sky, scroll to zoom. A click that does not drag picks a star.
-  let drag: { x: number; y: number; x0: number; y0: number; moved: boolean } | null = null;
+  // Look around: drag the sky, scroll or pinch to zoom. A click or tap that does not drag picks a star.
+  // Touch: one finger turns the sky, two fingers pinch to zoom (and turn it by their midpoint).
+  let drag: { id: number; x: number; y: number; x0: number; y0: number; moved: boolean; touch: boolean } | null = null;
+  const fingers = new Map<number, { x: number; y: number }>();
+  let pinch: { d: number; fov: number; mx: number; my: number } | null = null;
+  const lookAround = () => {
+    endIntro();
+    setFocus(null); // looking around takes the camera back
+    if (story) story.free = true; // the visitor looks around; the story keeps time but stops steering
+  };
+  const turnBy = (dx: number, dy: number, fling = true) => {
+    const k = state.fov / window.innerWidth;
+    state.az -= dx * k;
+    state.alt = clamp(state.alt + dy * k, -10 * DEG, 89 * DEG);
+    vel.az = fling ? -dx * k * 0.6 : 0;
+    vel.alt = fling ? dy * k * 0.6 : 0;
+  };
+  const span = () => {
+    const [a, b] = [...fingers.values()];
+    return { d: Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  };
   canvas.addEventListener("pointerdown", (e) => {
-    drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false };
     canvas.setPointerCapture(e.pointerId);
+    if (e.pointerType === "touch") {
+      interaction("touch");
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 2) {
+        // A second finger: from now on this gesture zooms; it is never a tap.
+        const s = span();
+        pinch = { ...s, fov: state.fov };
+        if (drag) drag.moved = true;
+        lookAround();
+        interaction("pinch");
+        return;
+      }
+      if (fingers.size > 2) return;
+    }
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, touch: e.pointerType === "touch" };
     canvas.classList.add("grabbing");
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (!drag) {
-      // Hint that stars are clickable.
-      canvas.classList.toggle("over-star", pickStar(e.clientX, e.clientY, true) !== null);
+    if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && fingers.size >= 2) {
+      const s = span();
+      state.fov = clamp((pinch.fov * pinch.d) / s.d, 18 * DEG, 190 * DEG);
+      turnBy(s.mx - pinch.mx, s.my - pinch.my, false);
+      pinch.mx = s.mx;
+      pinch.my = s.my;
       return;
     }
-    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
+    if (!drag) {
+      // Hint that stars are clickable (a mouse only: fingers do not hover).
+      if (e.pointerType === "mouse") canvas.classList.toggle("over-star", pickStar(e.clientX, e.clientY, true) !== null);
+      return;
+    }
+    if (e.pointerId !== drag.id) return;
+    // A finger wobbles more than a mouse: it must travel further before a tap becomes a drag.
+    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < (drag.touch ? 10 : 4)) return;
     if (!drag.moved) {
       drag.moved = true;
-      endIntro();
-      setFocus(null); // looking around takes the camera back
-      if (story) story.free = true; // the visitor looks around; the story keeps time but stops steering
+      lookAround();
     }
-    const k = state.fov / window.innerWidth;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    state.az -= dx * k;
-    state.alt = clamp(state.alt + dy * k, -10 * DEG, 89 * DEG);
-    vel.az = -dx * k * 0.6;
-    vel.alt = dy * k * 0.6;
+    turnBy(e.clientX - drag.x, e.clientY - drag.y);
     drag.x = e.clientX;
     drag.y = e.clientY;
   });
   const endDrag = (e: PointerEvent) => {
-    const click = drag && !drag.moved && e.type === "pointerup";
+    fingers.delete(e.pointerId);
+    if (pinch) {
+      if (fingers.size >= 2) {
+        const s = span(); // a third finger lifted: carry on with the two left
+        pinch = { ...s, fov: state.fov };
+        return;
+      }
+      pinch = null;
+      // One finger still down: it carries on turning the sky (and is not a tap).
+      const [rest] = [...fingers.entries()];
+      drag = rest ? { id: rest[0], x: rest[1].x, y: rest[1].y, x0: rest[1].x, y0: rest[1].y, moved: true, touch: true } : null;
+      if (!drag) canvas.classList.remove("grabbing");
+      return;
+    }
+    if (!drag || e.pointerId !== drag.id) return;
+    const tap = !drag.moved && e.type === "pointerup", touch = drag.touch;
     drag = null;
     canvas.classList.remove("grabbing");
-    if (click) {
-      const hit = pickStar(e.clientX, e.clientY);
+    if (tap) {
+      const hit = pickStar(e.clientX, e.clientY, false, touch);
       if (hit) {
         endIntro();
         select(hit);
@@ -576,6 +656,8 @@ async function main() {
   };
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
+  // Safari zooms the whole page on a pinch unless its own gesture events are cancelled.
+  for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
   canvas.addEventListener(
     "wheel",
     (e) => {
@@ -785,7 +867,7 @@ async function main() {
     }
   }
 
-  const factPole = $("#fact-pole"), factPoleSub = $("#fact-pole-sub");
+  const factPole = $("#fact-pole"), factPoleSub = $("#fact-pole-sub"), factsPeek = $("#facts-peek");
   const factBright = $("#fact-bright"), factBrightSub = $("#fact-bright-sub");
   const factNear = $("#fact-near"), factNearSub = $("#fact-near-sub");
   const readT = $("#read-t"), readYear = $("#read-year"), readZone = $("#read-zone"), loadingChip = $("#loading");
@@ -805,7 +887,7 @@ async function main() {
       setText(readYear, `Year ${NOW_YEAR}`);
     } else if (t < 1e6) {
       setHTML(readT, `<span class="plus">+</span>${Math.round(t).toLocaleString("en-US")}<span class="unit"> ${Math.round(t) === 1 ? "year" : "years"}</span>`);
-      setText(readYear, `Year ${Math.round(NOW_YEAR + t).toLocaleString("en-US")}`);
+      setText(readYear, `Year ${calYear(Math.round(NOW_YEAR + t))}`);
     } else {
       const v = String(+(t / 1e6).toFixed(t < 1e7 ? 2 : 1));
       setHTML(readT, `<span class="plus">+</span>${v}<span class="unit"> million years</span>`);
@@ -838,6 +920,7 @@ async function main() {
       }
     }
     if (facts.brightest >= 0) {
+      setText(factsPeek, `Brightest: ${facts.src.label(facts.brightest)}`); // the phone's one-line summary
       setText(factBright, facts.src.label(facts.brightest));
       setText(factBrightSub, `magnitude ${facts.brightMag.toFixed(2).replace("-", "−")}`);
     }
@@ -1412,7 +1495,7 @@ async function main() {
   /** The star under the cursor, if any (the brightest one near it wins). */
   let lastEq2Hor: M3 = [1, 0, 0, 0, 1, 0, 0, 0, 1], lastHor2Cam: M3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   let lastSrc: Source | null = null, lastHover = 0;
-  function pickStar(x: number, y: number, hover = false): Sel | null {
+  function pickStar(x: number, y: number, hover = false, finger = false): Sel | null {
     const src = lastSrc;
     if (!src) return null;
     if (hover) {
@@ -1437,7 +1520,7 @@ async function main() {
       const k = scale / (1 + c[2]);
       const sx = (c[0] * k + 1) * 0.5 * W, sy = (1 - c[1] * k * aspect) * 0.5 * H;
       const dist = Math.hypot(sx - x, sy - y);
-      const reach = 10 + Math.max(0, 3 - m) * 3;
+      const reach = (finger ? 22 : 10) + Math.max(0, 3 - m) * 3; // a fingertip covers far more than a cursor
       if (dist > reach) continue;
       const { alt, az } = altAz(h);
       if (alt < skyline.altAt(az)) continue;
@@ -2149,8 +2232,24 @@ function webgl2Available() {
   }
 }
 
-/** Phones and tiny windows: say so kindly, and let people look anyway. */
+/** Phones held upright: ask for landscape (the notice goes away by itself when the phone turns). */
+function rotateNotice() {
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `<div class="small-screen rotate"><div class="fatal-card"><svg class="rotate-icon" viewBox="0 0 64 64"><rect x="22" y="8" width="20" height="36" rx="4"/><path d="M14 50c6 6 18 8 28 4M42 54l2-6-6-1"/></svg><div class="eyebrow">Deep Sky Time Machine</div><h2>Turn your phone sideways</h2><p>The sky needs the width: 100 million years of it, from wherever you stand.</p><div class="row"><button class="ghost" id="ss-go">Look anyway</button></div></div></div>`,
+  );
+  const el = document.querySelector<HTMLElement>(".small-screen.rotate")!;
+  let dismissed = false;
+  document.getElementById("ss-go")!.addEventListener("click", () => ((dismissed = true), el.remove()));
+  const portrait = matchMedia("(orientation: portrait)");
+  const sync = () => !dismissed && el.classList.toggle("gone", !portrait.matches);
+  portrait.addEventListener("change", sync);
+  sync();
+}
+
+/** Tiny desktop windows: say so kindly, and let people look anyway. */
 function smallScreenNotice() {
+  if (PHONE) return rotateNotice();
   if (window.innerWidth >= 760 && window.innerHeight >= 480) return;
   document.body.insertAdjacentHTML(
     "beforeend",

@@ -604,3 +604,130 @@ body.film-v3 .fe-message-sub { font-size: 44px; font-family: var(--serif); font-
 /* The Orion films use the selection ring on its own, without the star card. */
 body.film-v3 #star-card { display: none !important; }
 body.film .sel-ring::after { border-color: rgba(255, 214, 160, 0.9); }
+
+/* ---------------------------------------------------------- phones, held sideways (body.phone) */
+/* Hidden everywhere else. */
+#layers-btn, #facts-toggle { display: none; }
+#sky, .dial svg, .panel.location canvas, #compare { touch-action: none; }
+button, .chip, .pill, .mini, [data-fact] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+body { -webkit-touch-callout: none; }
+#sky { height: 100dvh; }
+.small-screen.gone { display: none; }
+.rotate-icon { width: 56px; height: 56px; margin-bottom: 10px; fill: none; stroke: var(--warm); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  animation: tilt 2.4s ease-in-out infinite; transform-origin: 32px 26px; }
+@keyframes tilt { 0%, 30% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }
+
+body.phone {
+  --sl: max(12px, env(safe-area-inset-left));
+  --sr: max(12px, env(safe-area-inset-right));
+  --sb: max(6px, env(safe-area-inset-bottom));
+}
+/* Top left: brand, place, stories and share, all smaller. */
+body.phone #top-left { top: 10px; left: var(--sl); gap: 7px; }
+body.phone .brand { gap: 9px; }
+body.phone .mark { width: 24px; height: 24px; transform: scale(0.72); transform-origin: left center; margin-right: -6px; }
+body.phone .title { font-size: 18px; }
+body.phone .subtitle { display: none; }
+body.phone .chip { height: 30px; padding: 0 12px 0 10px; gap: 7px; }
+body.phone .chip .pname { font-size: 12px; }
+body.phone .chip .pcoord { display: none; }
+body.phone #actions { top: 82px; left: var(--sl); gap: 6px; }
+body.phone .chip.action { height: 28px; padding: 0 11px 0 9px; font-size: 11.5px; }
+
+/* Layers: one button; the switches open as a column above it. */
+body.phone #layers-btn {
+  display: grid; place-items: center; position: absolute; left: var(--sl); bottom: var(--sb); width: 38px; height: 38px; border-radius: 12px;
+  background: rgba(14, 18, 40, 0.72); border: 1px solid var(--line); color: var(--ink);
+}
+body.phone #layers-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; }
+body.phone.layers-open #layers-btn { border-color: rgba(255, 201, 138, 0.6); color: var(--warm); }
+body.phone #toggles {
+  left: var(--sl); bottom: calc(var(--sb) + 46px); padding: 6px; gap: 2px; border-radius: 14px; z-index: 7;
+  background: linear-gradient(180deg, rgba(16, 20, 46, 0.96), rgba(6, 8, 20, 0.96)); border: 1px solid var(--line);
+  opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity 0.2s, transform 0.2s, visibility 0s linear 0.2s;
+}
+body.phone.layers-open #toggles { opacity: 1; visibility: visible; transform: none; transition: opacity 0.2s, transform 0.2s; }
+body.phone #toggles button { height: 34px; padding: 0 12px 0 8px; font-size: 12.5px; }
+body.phone #toggles button span { display: inline; }
+body.phone.in-story #layers-btn { opacity: 0; pointer-events: none; }
+
+/* Facts: one line ("Brightest: Sirius") that opens into the panel. */
+body.phone #facts { top: 10px; right: var(--sr); width: 214px; padding: 0; gap: 0; border-radius: 14px; }
+body.phone #facts-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 34px; padding: 0 12px 0 14px;
+  font-size: 12px; color: var(--ink); text-align: left;
+}
+body.phone #facts-toggle svg { width: 12px; height: 12px; fill: none; stroke: var(--muted); stroke-width: 1.4; transition: transform 0.2s; flex: none; }
+body.phone.facts-open #facts-toggle svg { transform: rotate(180deg); }
+body.phone #facts .fact, body.phone #facts .fnote { display: none; }
+body.phone.facts-open #facts { padding-bottom: 10px; max-height: calc(100dvh - 20px); overflow: auto; }
+body.phone.facts-open #facts .fact { display: block; margin: 0 6px; padding: 5px 8px; }
+body.phone.facts-open #facts .fnote:not(.hidden) { display: block; margin: 6px 14px 0; padding-top: 8px; }
+body.phone .fact .fval { font-size: 17px; margin-top: 2px; }
+body.phone .fact .fsub { display: block; font-size: 10.5px; }
+body.phone .eyebrow { font-size: 9px; }
+
+/* The star card: the same corner, narrower, scrolling inside. */
+body.phone #star-card { top: 10px; right: var(--sr); width: 236px; padding: 12px 14px 12px; max-height: calc(100dvh - 150px); } /* clear of the dial */
+body.phone .sc-name { font-size: 22px; }
+body.phone .sc-kind { font-size: 11px; }
+body.phone #sc-rows { margin: 10px 0 8px; gap: 6px 10px; font-size: 11.5px; }
+body.phone #sc-rows dt { font-size: 9px; }
+body.phone #sc-rows small { font-size: 10px; }
+body.phone .pill { height: 28px; font-size: 11.5px; padding: 0 12px; }
+
+/* Time: a smaller readout over a wide dial with larger labels. */
+body.phone #bottom { width: calc(100vw - var(--sl) - var(--sr) - 132px); bottom: var(--sb); }
+body.phone #read-t { font-size: 30px; padding: 0 6px; }
+body.phone #read-t .unit { font-size: 15px; }
+body.phone .read-meta { gap: 7px; margin-top: 4px; font-size: 10px; flex-wrap: wrap; }
+body.phone .zone-chip { font-size: 8.5px; padding: 2px 7px; letter-spacing: 0.1em; }
+body.phone .mini { font-size: 10px; padding: 3px 9px; }
+body.phone .year-input { width: 230px; font-size: 26px; }
+body.phone .dial text { font-size: 19px; }
+body.phone .dial .zone-label { display: none; } /* the readout's chip names the zone */
+body.phone .dial .knob { r: 10px; }
+body.phone .dial .halo { r: 22px; }
+body.phone .transport { margin-bottom: 18px; gap: 6px; }
+body.phone .round { width: 42px; height: 42px; }
+body.phone .speed { font-size: 10px; }
+body.phone #speed-menu { max-height: calc(100dvh - 130px); overflow: auto; }
+body.phone .dial-tip { font-size: 11px; }
+body.phone .dial-tip.rich { width: 260px; padding: 10px 12px; }
+body.phone .dial-tip.rich b { font-size: 17px; }
+
+/* Captions, story bar, toast, skip. */
+body.phone #caption, body.phone.interactive #caption { top: 10px; width: min(460px, calc(100vw - 2 * 250px)); min-width: 300px; }
+body.phone #caption::before { inset: -20px -40px; }
+body.phone .cap-eyebrow { font-size: 9px; margin-bottom: 5px; }
+body.phone .cap-title { font-size: 22px; }
+body.phone .cap-sub { font-size: 12px; margin-top: 5px; line-height: 1.4; }
+body.phone .cap-note { font-size: 10px; margin-top: 5px; }
+body.phone .cap-actions { margin-top: 10px; gap: 6px; flex-wrap: wrap; }
+body.phone .cap-actions .pill { height: 32px; font-size: 12px; padding: 0 13px; }
+body.phone #story-bar { bottom: calc(var(--sb) + 150px); padding: 4px 6px 4px 12px; gap: 6px; font-size: 11px; }
+body.phone #story-name { font-size: 13px; }
+body.phone #story-bar button { height: 30px; min-width: 30px; }
+body.phone #toast { bottom: calc(var(--sb) + 190px); font-size: 11.5px; max-width: calc(100vw - 40px); white-space: normal; text-align: center; }
+body.phone #skip-intro { right: var(--sr); bottom: var(--sb); }
+
+/* Panels fill the height they have and scroll inside. */
+body.phone #stories { top: 10px; left: var(--sl); width: min(380px, calc(100vw - 40px)); max-height: calc(100dvh - 20px); padding: 16px 16px 12px; }
+body.phone #stories h2 { font-size: 21px; margin: 4px 0 10px; }
+body.phone .story-card { padding: 9px 12px; }
+body.phone .sc-title { font-size: 16px; }
+body.phone .sc-blurb { font-size: 11px; }
+body.phone .panel.location { top: 10px; left: var(--sl); max-height: calc(100dvh - 20px); padding: 14px; gap: 14px; }
+body.phone .panel.location canvas { width: min(200px, calc(100dvh - 60px)); height: min(200px, calc(100dvh - 60px)); }
+body.phone .loc-side { width: 220px; gap: 8px; }
+body.phone .loc-side input { height: 36px; font-size: 16px; } /* 16 px: iOS does not zoom into the field */
+body.phone .results { max-height: 120px; }
+body.phone .hint { display: none; }
+body.phone #about { right: var(--sr); bottom: 10px; top: 10px; width: min(420px, calc(100vw - 40px)); max-height: none; }
+body.phone #about .panel-scroll { padding: 18px 20px; }
+body.phone #about h2 { font-size: 22px; }
+
+/* Sky labels a touch smaller. */
+body.phone .lbl.star { font-size: 11px; }
+body.phone .lbl.con { font-size: 9px; }
+body.phone .lbl.compass { font-size: 11.5px; }

@@ -135,8 +135,18 @@ export class Dial {
       if (this.dragging) this.onInput(uToT(toU(e)));
       this.hover(e, toU(e));
     });
-    this.svg.addEventListener("pointerleave", () => this.tip.classList.remove("show"));
-    const end = () => (this.dragging = false);
+    this.svg.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && this.tip.classList.remove("show"));
+    // Touch: a marker's story stays up until the next tap somewhere else.
+    document.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" || (e.target as Element).closest?.(".sn-mark")) return;
+      this.armed = -1;
+      this.tip.classList.remove("show");
+    }, true);
+    const end = (e: PointerEvent) => {
+      this.dragging = false;
+      // (A marker armed by a tap stays armed: lifting that finger is part of the tap.)
+      if (e.pointerType !== "mouse" && !this.tip.classList.contains("rich")) this.tip.classList.remove("show");
+    };
     this.svg.addEventListener("pointerup", end);
     this.svg.addEventListener("pointercancel", end);
   }
@@ -147,13 +157,19 @@ export class Dial {
     const scale = r.width / W;
     const x = X0 + u * (X1 - X0);
     const near = this.markers.find((m) => Math.abs(m.x - x) * scale < 12 && !this.dragging);
-    const html = near ? near.html : `<b>${this.describe(uToT(u))}</b>`;
+    // A finger only shows the date while it drags the knob (no hover, and marker stories come from a tap).
+    if (e.pointerType !== "mouse" && !this.dragging) return;
+    this.showTip(near ? near.html : `<b>${this.describe(uToT(u))}</b>`, near ? near.x : x, !!near);
+  }
+  /** Marker armed by a first tap (touch): a second tap on it jumps there. */
+  private armed = -1;
+  private showTip(html: string, x: number, rich: boolean) {
+    const r = this.svg.getBoundingClientRect();
     if (this.tip.dataset.html !== html) (this.tip.dataset.html = html), (this.tip.innerHTML = html);
-    const px = (near ? near.x : x) * scale;
-    this.tip.style.left = `${Math.max(90, Math.min(r.width - 90, px))}px`;
-    this.tip.classList.toggle("rich", !!near);
+    const half = rich ? Math.min(145, r.width / 2) : 90;
+    this.tip.style.left = `${Math.max(half, Math.min(r.width - half, x * (r.width / W)))}px`;
+    this.tip.classList.toggle("rich", rich);
     this.tip.classList.add("show");
-    void e;
   }
 
   /** Small bursts above the arc where named stars explode; list is ordered by importance. */
@@ -172,11 +188,22 @@ export class Dial {
         return `<g class="sn-mark" data-t="${t}" transform="translate(${x - nx * 21},${y - ny * 21})"><circle r="11" class="hitc"/><circle r="2.6"/><circle r="5.5" class="ring"/></g>`;
       })
       .join("");
+    // Fingers cannot hover: the first tap on a marker shows its story, a second tap on it jumps there.
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    if (coarse) g.querySelectorAll<SVGCircleElement>(".sn-mark .hitc").forEach((c) => c.setAttribute("r", "20"));
     g.querySelectorAll<SVGGElement>(".sn-mark").forEach((m) =>
       m.addEventListener("pointerdown", (e) => {
         e.stopPropagation();
+        const t = Number(m.dataset.t);
+        if (e.pointerType !== "mouse" && this.armed !== t) {
+          this.armed = t;
+          const mk = this.markers.find((k) => k.t === t);
+          if (mk) this.showTip(mk.html, mk.x, true);
+          return;
+        }
+        this.armed = -1;
         this.tip.classList.remove("show");
-        this.onJump(Number(m.dataset.t));
+        this.onJump(t);
       }),
     );
   }
