@@ -5,7 +5,7 @@ Inputs (downloaded once into pipeline/cache/):
   * Stellarium "modern" sky culture, constellation lines (CC BY-SA)
 
 Outputs (written to web/public/data/):
-  * stars.bin   Float32 little-endian, 8 floats per star:
+  * stars.pack, stars_faint.pack   8 values per star (packed, see pack.py; full precision in cache/*.bin):
                 x, y, z [pc]  heliocentric J2000 equatorial (ICRS axes)
                 vx, vy, vz [pc/yr]  recomputed from parallax, proper motion and RV
                 absmag [V], ci [B-V]
@@ -30,6 +30,7 @@ import erfa
 import numpy as np
 
 from evolution import FAMOUS, NEVER, apply_famous, evolve, star_u
+from pack import pack_table
 
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / "cache"
@@ -233,8 +234,10 @@ def main() -> None:
 
     OUT.mkdir(parents=True, exist_ok=True)
     buf = pack(stars)
-    (OUT / "stars.bin").write_bytes(buf)
-    (OUT / "stars_faint.bin").write_bytes(pack(faint))
+    # Full precision for the later pipeline steps; packed (see pack.py) for the browser.
+    for name, raw in (("stars", buf), ("stars_faint", pack(faint))):
+        (CACHE / f"{name}.bin").write_bytes(raw)
+        (OUT / f"{name}.pack").write_bytes(pack_table(np.frombuffer(raw, "<f4").reshape(-1, 8)))
 
     # Stellar evolution (M3). Sparse: only stars that change within the next 200 Myr.
     #   u32 n, then idx u32[n] (main stars first, then faint), t_post f32[n], t_death f32[n] (years from now),
@@ -323,14 +326,14 @@ def main() -> None:
     # Pipeline-only data (not shipped to the browser): which faint stars lack a radial velocity.
     (CACHE / "faint_no_rv.json").write_text(json.dumps([i for i, s in enumerate(faint) if not s["has_rv"]]))
 
-    print(f"faint stars: {len(faint)}  ({(OUT / 'stars_faint.bin').stat().st_size / 1e6:.2f} MB)")
+    print(f"faint stars: {len(faint)}  ({(OUT / 'stars_faint.pack').stat().st_size / 1e6:.2f} MB)")
     print(f"young O/B stars with an implausible RV (likely binary phase), RV dropped: {stats['young_rv_dropped']}")
     print(f"Gaia DR3 RVs available: {len(gaia_rv)}, used to fill gaps: {stats['gaia_rv']} (all stars)")
     main_no_rv = sum(1 for s in stars if not s["has_rv"])
     print(f"main file: {len(stars)} stars, still without RV: {main_no_rv} ({100 * main_no_rv / len(stars):.1f}%)")
     print(f"stars: {len(stars)}  (no RV: {stats['no_rv']}, motion dropped: {stats['fast']}, overrides: {stats['overrides']}, no parallax: {stats['no_plx']})")
     print(f"constellations: {len(constellations)}  segments: {sum(len(c['segs']) // 2 for c in constellations)}  missing: {missing}")
-    print(f"stars.bin: {len(buf) / 1e6:.2f} MB   meta.json: {(OUT / 'meta.json').stat().st_size / 1e6:.2f} MB")
+    print(f"stars.bin (cache): {len(buf) / 1e6:.2f} MB   meta.json: {(OUT / 'meta.json').stat().st_size / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":

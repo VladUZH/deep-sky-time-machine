@@ -4,7 +4,7 @@
 
 import * as THREE from "three";
 import { V3 } from "./astro";
-import { get } from "./data";
+import { get, unpackTable } from "./data";
 
 export interface DeepMeta {
   frames: number[];
@@ -246,7 +246,7 @@ export interface MonteCarlo {
 }
 
 export async function loadMonteCarlo(): Promise<MonteCarlo> {
-  const buf = await get("data/mc_linear.bin").then((r) => r.arrayBuffer());
+  const buf = await get("data/mc_linear.pack").then((r) => r.arrayBuffer());
   const dv = new DataView(buf);
   const n = dv.getUint32(0, true), K = dv.getUint32(4, true);
   let o = 8;
@@ -254,5 +254,5 @@ export async function loadMonteCarlo(): Promise<MonteCarlo> {
   o += 4 * n;
   const rate = new Float32Array(buf.slice(o, o + 4 * n));
   o += 4 * n;
-  return { n, K, idx, rate, samples: new Float32Array(buf.slice(o)) };
+  return { n, K, idx, rate, samples: unpackTable(new Uint8Array(buf, o)) };
 }

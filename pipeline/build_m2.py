@@ -79,8 +79,8 @@ EQ2GAL = np.array([
 
 def load_catalogue():
     meta = json.loads((DATA / "meta.json").read_text())
-    main = np.frombuffer((DATA / "stars.bin").read_bytes(), dtype="<f4").reshape(-1, 8)
-    faint = np.frombuffer((DATA / "stars_faint.bin").read_bytes(), dtype="<f4").reshape(-1, 8)
+    main = np.frombuffer((CACHE_DIR / "stars.bin").read_bytes(), dtype="<f4").reshape(-1, 8)
+    faint = np.frombuffer((CACHE_DIR / "stars_faint.bin").read_bytes(), dtype="<f4").reshape(-1, 8)
     return meta, main.astype(np.float64), faint.astype(np.float64)
 
 

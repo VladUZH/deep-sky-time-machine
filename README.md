@@ -56,8 +56,8 @@ queries the Gaia archive once for DR3 radial velocities of Hipparcos stars (thro
 error is at most 5 km/s, recomputes every star's 3-D velocity, and writes
 `web/public/data/`:
 
-- `stars.bin`: naked-eye, nearby (< 25 pc) and constellation stars (27k, loads first)
-- `stars_faint.bin`: the rest of the catalogue (82k, streams in after the first frame)
+- `stars.pack`: naked-eye, nearby (< 25 pc) and constellation stars (27k, loads first)
+- `stars_faint.pack`: the rest of the catalogue (82k, streams in after the first frame)
 - `meta.json`: names, constellation segments, and a long-term precession table (ERFA `ltp`)
 
 `build_m2.py` then integrates every star, the Sun and a statistical population through the Galaxy and
@@ -113,7 +113,7 @@ population statistics).
   from Gaia; radial-velocity errors from Gaia DR3 or max(1 km/s, 5%), and a broad 20 km/s where no RV
   was measured. The 903 stars brighter than magnitude 4.5 are each drawn as 24 Monte Carlo samples
   (sample 0 nominal), moved in straight lines to 0.5 Myr and integrated with galpy to 10 Myr
-  (`mc_linear.bin`, `deep_MC.bin`). A cloud carries its star's light on the nominal sample until the
+  (`mc_linear.pack`, `deep_MC.bin`). A cloud carries its star's light on the nominal sample until the
   samples visibly separate, then shares it, so today's sky is unchanged and total brightness is
   conserved. Every other star blurs into a fainter disc at its angular spread rate (transverse velocity
   error / distance, `stars_sigma.bin`). Clouds are mostly streaks along the direction of motion: the

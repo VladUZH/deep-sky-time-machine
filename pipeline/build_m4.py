@@ -4,9 +4,9 @@ Writes to web/public/data/:
   stars_sigma.bin   per star (main, then faint): how fast its position becomes uncertain, as an angular
                     rate (rad/yr), from the Hipparcos errors in proper motion and parallax.
                     u32 n, then u16[n] codes: rate = 10^(code / 4096 - 16)
-  mc_linear.bin     Monte Carlo clouds for the bright stars, straight-line era (to 0.5 Myr):
+  mc_linear.pack    Monte Carlo clouds for the bright stars, straight-line era (to 0.5 Myr):
                     u32 nStars, u32 K, idx u32[nStars] (main index), rate f32[nStars],
-                    then nStars*K samples of 8 floats (x y z pc, vx vy vz pc/yr, absmag, B-V); sample 0 is nominal
+                    then nStars*K samples of 8 values, packed as in pack.py (x y z pc, vx vy vz pc/yr, absmag, B-V); sample 0 is nominal
   deep_MC.bin       the same samples integrated through the Galaxy for 0.5-10 Myr (chapter format DST5;
                     flags bit 3 = Monte Carlo sample, bit 2 = nominal sample)
 
@@ -29,6 +29,7 @@ import numpy as np
 
 import build_m2 as m2
 from build_m2 import CACHE_DIR, DATA, EPOCH_OFFSET_YR, KMS_TO_PCYR
+from pack import pack_table
 
 K_SAMPLES = 24
 MC_MAG = 4.5  # stars brighter than this today get a Monte Carlo cloud
@@ -143,8 +144,8 @@ def main() -> None:
             samples[j, k, 6] = absmag[i] + 5 * np.log10(d[i] / dist)  # same apparent magnitude today
             samples[j, k, 7] = ci[i]
     head = struct.pack("<II", n, K) + np.asarray(mc, "<u4").tobytes() + rate[mc].astype("<f4").tobytes()
-    (DATA / "mc_linear.bin").write_bytes(head + samples.astype("<f4").tobytes())
-    print(f"Monte Carlo clouds: {n} stars x {K} samples ({(len(head) + samples.size * 4) / 1e6:.2f} MB)")
+    (DATA / "mc_linear.pack").write_bytes(head + pack_table(samples.reshape(-1, 8)))
+    print(f"Monte Carlo clouds: {n} stars x {K} samples ({(len(head) + samples.size * 3) / 1e6:.2f} MB)")
 
     # ---------------------------------------------------------------- the same samples on Galactic orbits, 0.5-10 Myr
     flat = samples.reshape(-1, 8)

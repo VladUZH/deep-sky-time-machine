@@ -56,15 +56,27 @@ export async function get(url: string): Promise<Response> {
   return r;
 }
 
+/** Unpack a table of 8 values per row (written by pipeline/pack.py: columns, each as its three upper byte planes). */
+export function unpackTable(b: Uint8Array): Float32Array {
+  const n = b.length / 24;
+  if (!Number.isInteger(n)) throw new Error("star table is incomplete");
+  const u = new Uint32Array(n * 8);
+  for (let c = 0; c < 8; c++) {
+    const lo = c * 3 * n, mid = lo + n, hi = mid + n;
+    for (let i = 0; i < n; i++) u[i * 8 + c] = (b[lo + i] << 8) | (b[mid + i] << 16) | (b[hi + i] << 24);
+  }
+  return new Float32Array(u.buffer);
+}
+
 export async function loadCatalog(): Promise<Catalog> {
   const [meta, bin] = await Promise.all([
     get("data/meta.json").then((r) => r.json() as Promise<Meta>),
-    get("data/stars.bin").then((r) => r.arrayBuffer()),
+    get("data/stars.pack").then((r) => r.arrayBuffer()),
   ]);
-  return new Catalog(meta, new Float32Array(bin));
+  return new Catalog(meta, unpackTable(new Uint8Array(bin)));
 }
 
 export async function loadFaint(): Promise<Float32Array> {
-  const bin = await get("data/stars_faint.bin").then((r) => r.arrayBuffer());
-  return new Float32Array(bin);
+  const bin = await get("data/stars_faint.pack").then((r) => r.arrayBuffer());
+  return unpackTable(new Uint8Array(bin));
 }
