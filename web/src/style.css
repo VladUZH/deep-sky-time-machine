@@ -263,7 +263,7 @@ body.in-story #actions { opacity: 0.35; }
 .signs button:hover { color: var(--ink); border-color: rgba(255, 201, 138, 0.45); background: rgba(255, 255, 255, 0.05); }
 
 #story-bar {
-  position: absolute; left: 50%; bottom: 232px; translate: -50% 0; display: flex; align-items: center; gap: 10px;
+  position: absolute; left: 50%; bottom: 252px; translate: -50% 0; display: flex; align-items: center; gap: 10px;
   padding: 6px 8px 6px 16px; border-radius: 999px; background: rgba(10, 14, 32, 0.8); border: 1px solid var(--line); font-size: 12px; color: var(--muted);
   transition: opacity 0.3s;
 }
@@ -273,7 +273,16 @@ body.in-story #actions { opacity: 0.35; }
 #story-bar button { height: 28px; min-width: 28px; border-radius: 999px; padding: 0 10px; font-size: 13px; color: var(--ink); }
 #story-bar button:hover { background: rgba(255, 255, 255, 0.08); }
 #story-bar button:disabled { opacity: 0.3; pointer-events: none; }
-#story-next { background: rgba(255, 201, 138, 0.16); border: 1px solid rgba(255, 201, 138, 0.4) !important; padding: 0 16px !important; }
+/* "Next" fills from left to right while the step is read: the story moves on by itself when it is full. */
+#story-next {
+  background: linear-gradient(90deg, rgba(255, 201, 138, 0.34) calc(var(--p, 0) * 100%), rgba(255, 201, 138, 0.12) calc(var(--p, 0) * 100%));
+  border: 1px solid rgba(255, 201, 138, 0.4) !important; padding: 0 16px !important;
+}
+#story-pause { display: grid; place-items: center; padding: 0 !important; }
+#story-pause svg { width: 13px; height: 13px; fill: var(--muted); grid-area: 1 / 1; }
+#story-pause:hover svg { fill: var(--ink); }
+#story-pause .i-play, #story-pause.paused .i-pause { display: none; }
+#story-pause.paused .i-play { display: block; }
 #story-exit { font-size: 18px !important; color: var(--muted) !important; }
 
 #toast {
@@ -452,7 +461,7 @@ body.in-story .place { opacity: 0.55; }
   #caption { top: 10vh; }
   body.interactive #caption { top: 9vh; }
   #bottom { bottom: 10px; }
-  #story-bar { bottom: 200px; }
+  #story-bar { bottom: 232px; }
   #toast { bottom: 244px; }
   #toggles { bottom: 20px; gap: 2px; }
   .subtitle { display: none; }

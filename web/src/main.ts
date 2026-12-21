@@ -496,6 +496,7 @@ async function main() {
     if (story) {
       if (k === "arrowright" || k === "enter") return void (e.preventDefault(), storyNext());
       if (k === "arrowleft") return void (e.preventDefault(), storyGo(story.i - 1));
+      if (k === " ") return void (e.preventDefault(), setStoryPause(!story.paused));
     }
     if (k === "c") {
       if (!e.repeat) setCompare(true);
@@ -852,6 +853,8 @@ async function main() {
     def: Story; i: number; start: number; fromT: number; free: boolean;
     /** Arrival text shown (it waits for the facts of the destination moment). */
     arrived: boolean;
+    /** The story plays on by itself: each step holds long enough to read, then the next one starts. */
+    arrivedAt: number; hold: number; paused: boolean;
     /** Where the visitor was before the story moved them, to go back afterwards. */
     home: { place: Place; theta: number; frame: "sky" | "earth" } | null;
   };
@@ -928,6 +931,7 @@ async function main() {
 
   const storyBar = $("#story-bar"), storyCount = $("#story-count"), storyTitle = $("#story-name");
   const storyPrev = $<HTMLButtonElement>("#story-prev"), storyNextBtn = $<HTMLButtonElement>("#story-next");
+  const storyPauseBtn = $<HTMLButtonElement>("#story-pause");
   const cityPlace = (n: string): Place => {
     const c = CITIES.find((x) => x[0] === n)!;
     return { name: c[0], lat: c[2], lon: c[3] };
@@ -970,7 +974,9 @@ async function main() {
     }
     if (def.frame) state.frame = def.frame;
     syncToggles();
-    story = { def, i: 0, start: clockNow, fromT: state.t, free: false, arrived: false, home: fromLink ? null : home };
+    storyClockPrev = clockNow;
+    story = { def, i: 0, start: clockNow, fromT: state.t, free: false, arrived: false, arrivedAt: 0, hold: 0, paused: false, home: fromLink ? null : home };
+    syncStoryPause();
     storyBar.classList.remove("hidden");
     storyTitle.textContent = def.title;
     document.body.classList.add("in-story");
@@ -981,7 +987,7 @@ async function main() {
     if (!story) return;
     i = clamp(i, 0, story.def.steps.length - 1);
     const st = story.def.steps[i];
-    Object.assign(story, { i, start: clockNow, fromT: state.t, free: false, arrived: false });
+    Object.assign(story, { i, start: clockNow, fromT: state.t, free: false, arrived: false, arrivedAt: 0, hold: 0 });
     const name = deep.chapterFor(st.t);
     if (name) deep.ensure(name);
     const nextT = story.def.steps[i + 1]?.t;
@@ -1027,6 +1033,12 @@ async function main() {
   /** Carry time towards the step's moment (in log space, so long jumps feel even). */
   function storyTime(clock: number, srcKey: string) {
     if (!story) return;
+    // A pause holds everything: the journey through time and the reading clock.
+    if (story.paused) {
+      story.start += clock - storyClockPrev;
+      story.arrivedAt += clock - storyClockPrev;
+    }
+    storyClockPrev = clock;
     const st = story.def.steps[story.i];
     const p = clamp((clock - story.start) / Math.max(st.travel, 0.01), 0, 1);
     const e = easeInOut(p);
@@ -1035,10 +1047,34 @@ async function main() {
     // Arrival: the text is computed from the simulation, so wait until the facts describe this very moment.
     const fresh = !scan && facts.src.key === srcKey && Math.abs(facts.tJ - (state.t + EPOCH_OFFSET)) < 1;
     if (p >= 1 && !story.arrived && (fresh || typeof st.text === "string")) {
+      const text = typeof st.text === "string" ? st.text : st.text(ctx);
       story.arrived = true;
+      story.arrivedAt = clock;
+      // Long enough to read the caption at an easy pace (it fades in over about a second first).
+      const words = `${st.title} ${text} ${st.note ?? ""}`.split(/\s+/).length;
+      story.hold = clamp(2 + words * 0.3, 6, 15);
       capKey = "";
-      showCaption(st.title, typeof st.text === "string" ? st.text : st.text(ctx), 0, st.note ?? "");
+      showCaption(st.title, text, 0, st.note ?? "");
     }
+    // Play on: the next step starts by itself once this one has been read. The last step waits for "Finish".
+    const last = story.i >= story.def.steps.length - 1;
+    const progress = last ? (story.arrived ? 1 : 0) : story.arrived ? clamp((clock - story.arrivedAt) / story.hold, 0, 1) : 0;
+    const shown = (Math.round(progress * 100) / 100).toFixed(2);
+    if (storyNextBtn.style.getPropertyValue("--p") !== shown) storyNextBtn.style.setProperty("--p", shown);
+    if (!last && story.arrived && !story.paused && clock - story.arrivedAt >= story.hold) storyGo(story.i + 1);
+  }
+  let storyClockPrev = 0;
+  /** Pause or resume a playing story (Space, or the button in the story bar). */
+  function setStoryPause(on: boolean) {
+    if (!story) return;
+    story.paused = on;
+    syncStoryPause();
+  }
+  function syncStoryPause() {
+    const on = !!story?.paused;
+    storyPauseBtn.classList.toggle("paused", on);
+    storyPauseBtn.setAttribute("aria-label", on ? "Resume the story" : "Pause the story");
+    storyPauseBtn.title = on ? "Resume (Space)" : "Pause (Space)";
   }
 
   function storyCamera(eq2hor: M3, P: M3, tJ: number) {
@@ -1060,6 +1096,7 @@ async function main() {
   }
 
   storyPrev.addEventListener("click", () => story && storyGo(story.i - 1));
+  storyPauseBtn.addEventListener("click", () => story && setStoryPause(!story.paused));
   storyNextBtn.addEventListener("click", storyNext);
   $("#story-exit").addEventListener("click", exitStory);
 
