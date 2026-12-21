@@ -9,7 +9,7 @@ neighbours arrive.
 
 <p align="center">
   <a href="https://deep-sky-time-machine.vercel.app">
-    <img src="docs/hero.gif" width="720" alt="Orion seen from Zürich: Betelgeuse explodes about 100,000 years from now, then more of Orion's giants follow within a million years, while the time dial runs along the bottom.">
+    <img src="docs/hero.gif" width="100%" alt="Orion seen from Zürich: Betelgeuse explodes about 100,000 years from now, then more of Orion's giants follow within a million years, while the time dial runs along the bottom.">
   </a>
 </p>
 
