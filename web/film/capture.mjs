@@ -15,14 +15,17 @@ const arg = (k, d) => {
 };
 const app = arg("app", "http://localhost:5173/");
 const from = Number(arg("from", 0));
-const scale = Number(arg("scale", 1));
+// v5 is vertical (1080×1920): a 540×960 window at double density, so stars, lines and type are phone-sized.
+const tall = arg("cut") === "v5";
+const VW = tall ? 540 : 1920, VH = tall ? 960 : 1080;
+const scale = Number(arg("scale", tall ? 2 : 1));
 const stills = arg("stills", "");
 const out = resolve(arg("out", stills ? "../video/stills" : process.argv.includes("--cut") && arg("cut") === "v2" ? "../video/deep-sky-time-machine-landscape-v2.mp4" : "../video/deep-sky-time-machine.mp4"));
 const png = process.argv.includes("--png");
-const W = Math.round(1920 * scale), H = Math.round(1080 * scale);
+const W = Math.round(VW * scale), H = Math.round(VH * scale);
 
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--hide-scrollbars"] });
-const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: scale });
+const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: scale });
 page.on("console", (m) => m.type() === "error" && console.error("[page]", m.text()));
 page.on("pageerror", (e) => console.error("[page error]", e.message));
 const url = new URL(app);

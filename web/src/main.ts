@@ -1596,7 +1596,7 @@ async function main() {
     .filter((i): i is number => i !== undefined);
   const trackStars = dipperStars.length ? dipperStars : dipper.stars;
   // The Orion films ("?film=v3", "v4") outline Orion; everything else outlines the Big Dipper.
-  const orionFilm = FILM && ["v3", "v4"].includes(new URLSearchParams(location.search).get("film") ?? "");
+  const orionFilm = FILM && ["v3", "v4", "v5"].includes(new URLSearchParams(location.search).get("film") ?? "");
   if (orionFilm) {
     const ori = cat.meta.constellations.find((c) => c.abbr === "Ori")!.segs;
     sky.addHighlight(cat, ori);
@@ -2260,7 +2260,7 @@ function webgl2Available() {
 
 /** Tiny desktop windows: say so kindly, and let people look anyway. */
 function smallScreenNotice() {
-  if (PHONE) return; // phones have their own layouts, upright and sideways
+  if (PHONE || FILM) return; // phones have their own layouts, upright and sideways
   if (window.innerWidth >= 760 && window.innerHeight >= 480) return;
   document.body.insertAdjacentHTML(
     "beforeend",

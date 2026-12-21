@@ -9,6 +9,7 @@ import { dialPoint } from "./ui/dial";
 import { V2 } from "./film-v2";
 import { V3 } from "./film-v3";
 import { V4 } from "./film-v4";
+import { V5 } from "./film-v5";
 
 export const FPS = 60;
 const ZURICH: Place = { name: "Zürich", lat: 47.377, lon: 8.541 };
@@ -247,7 +248,7 @@ type Action = { type: "move"; x: number; y: number } | { type: "down" } | { type
 
 export function runFilm(h: FilmHooks) {
   const which = new URLSearchParams(location.search).get("film");
-  const S: Script = which === "v4" ? V4 : which === "v3" ? V3 : which === "v2" ? V2 : V1;
+  const S: Script = which === "v5" ? V5 : which === "v4" ? V4 : which === "v3" ? V3 : which === "v2" ? V2 : V1;
   if (S.bodyClass) document.body.classList.add(...S.bodyClass.split(" "));
   document.body.insertAdjacentHTML(
     "beforeend",
@@ -316,7 +317,7 @@ export function runFilm(h: FilmHooks) {
     const d = aimDir(aim, h.state.t);
     if (!d) return null;
     if (typeof aim === "object" && "az" in aim) return d; // a fixed direction is where the camera looks
-    const vfov = fov * DEG * (1080 / 1920);
+    const vfov = fov * DEG * (innerHeight / innerWidth); // 9/16 in the wide cuts, 16/9 in the vertical one
     return { az: d.az, alt: clamp(d.alt - lift * vfov, 8 * DEG, 76 * DEG) };
   }
   function snapCamera(s: Shot, sec: number) {
