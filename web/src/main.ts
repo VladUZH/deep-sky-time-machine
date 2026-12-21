@@ -17,6 +17,7 @@ import { LocationPicker, Place } from "./ui/location";
 import { SNQuad } from "./supernova";
 import { STORIES, Story, StoryContext, storyById, Target, ZODIAC, zodiacStory } from "./tours";
 import { CITIES } from "./ui/cities";
+import { interaction, startAnalytics } from "./analytics";
 
 // ------------------------------------------------------------------ state
 const state = {
@@ -156,6 +157,7 @@ function tonightTheta(lon: number): number {
 
 // ------------------------------------------------------------------ boot
 async function main() {
+  startAnalytics();
   const canvas = $<HTMLCanvasElement>("#sky");
   const skyline = makeSkyline(11);
   const sky = new SkyRenderer(canvas, skyline);
@@ -250,11 +252,13 @@ async function main() {
     syncPlay();
   };
   $("#skip-intro").addEventListener("click", () => {
+    interaction("skip-intro");
     endIntro(true);
     showChoices();
   });
 
   dial.onGrab = () => {
+    interaction("dial");
     endIntro();
     exitStory();
     setPlaying(false);
@@ -264,6 +268,7 @@ async function main() {
   dial.onInput = (t) => (state.t = t);
   dial.onJump = (t) => watchSupernova(t);
   loc.onChange = (p) => {
+    interaction("place");
     endIntro();
     setPlace(p);
     showCaption(p.name || "A new place on Earth", "The same stars, seen from another latitude", 5);
@@ -330,6 +335,7 @@ async function main() {
   syncSpeed();
   syncPlay();
   playBtn.addEventListener("click", () => {
+    interaction("play");
     if (state.intro) {
       endIntro();
       setPlaying(false);
@@ -351,6 +357,7 @@ async function main() {
   };
   document.querySelectorAll<HTMLButtonElement>("[data-toggle]").forEach((b) =>
     b.addEventListener("click", () => {
+      interaction(`toggle/${b.dataset.toggle}`);
       toggles[b.dataset.toggle!]();
       syncToggles();
     }),
@@ -372,6 +379,7 @@ async function main() {
   const setAbout = (open: boolean) => {
     about.classList.toggle("hidden", !open);
     if (open) {
+      interaction("about");
       endIntro();
       exitStory();
       setPlaying(false);
@@ -412,6 +420,7 @@ async function main() {
       compareHinted = true;
       showToast("Gold: tonight's figures. Each line runs from where a star is tonight to where it is now");
     }
+    if (on) interaction("compare");
     state.compare = on;
     compareBtn.classList.toggle("active", on);
     document.body.classList.toggle("comparing", on);
@@ -426,6 +435,7 @@ async function main() {
   // Click the date to type one: 12000, 1.5M, 50k, 3 Myr, AD 3000, year 14000.
   const readTEl = $("#read-t");
   readTEl.addEventListener("click", () => {
+    interaction("type-date");
     if (readTEl.querySelector("input")) return;
     endIntro();
     exitStory();
@@ -924,6 +934,7 @@ async function main() {
   };
 
   async function startStory(def: Story, i = 0, fromLink = false) {
+    interaction(`story/${def.id}`);
     endIntro();
     exitStory();
     setPlaying(false);
@@ -1111,6 +1122,7 @@ async function main() {
     toastTimer = window.setTimeout(() => toastEl.classList.remove("show"), 3600);
   }
   $("#share-btn").addEventListener("click", async () => {
+    interaction("share");
     const url = viewUrl(theta0, story ? { id: story.def.id, step: story.i } : undefined);
     history.replaceState(null, "", url);
     try {
@@ -1161,6 +1173,7 @@ async function main() {
 
   /** Jump to just before a supernova, point at it, and play slowly through it. */
   function watchSupernova(t: number) {
+    interaction("supernova");
     const e = supernovae.find((x) => x.t === t);
     endIntro();
     exitStory();
@@ -1221,6 +1234,7 @@ async function main() {
     document.body.classList.toggle("has-card", !!s);
     setTimeout(refreshBlockers, 380);
     if (!s) return;
+    if (!FILM) interaction("star");
     const dir = selDir();
     if (opts.reveal && dir) bringIntoView(dir, starName(s), false);
     if (opts.follow) setFollow(true);
@@ -1660,6 +1674,7 @@ async function main() {
       if (s > INTRO_LEN + 0.6) {
         endIntro(true);
         showChoices();
+        interaction("intro-finished");
       }
     } else if (story) {
       storyTime(clock, lastSrc?.key ?? "linear");
