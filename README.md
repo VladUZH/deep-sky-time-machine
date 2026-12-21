@@ -230,9 +230,11 @@ web/             static site (Vite + TypeScript + three.js)
 - Precession: IAU SOFA via ERFA (pyerfa).
 - Coastlines: Natural Earth via `world-atlas`.
 
-**Licences.** Code: [MIT](LICENSE). Stories (`web/stories/`) and the generated star data (`web/public/data/`):
-[CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0), as the star catalogue and constellation figures they are built from
-require. Reusing the data or a story means crediting it and sharing changes under the same licence.
+**Licences.** Code: [MIT](LICENSE), covering everything except the two folders below.
+Stories (`web/stories/`, each by the author in its `by` field; the built-in ones by VladUZH and contributors)
+and the generated star data (`web/public/data/`, derived from HYG v4.1, the Stellarium figures and Gaia DR3):
+[CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0), as the catalogue and figures they are built from require. Reusing the
+data or a story means crediting it and sharing changes under the same licence.
 
 ## Hosting and analytics
 
