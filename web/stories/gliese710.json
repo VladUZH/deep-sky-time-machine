@@ -1,0 +1,51 @@
+{
+  "$schema": "./story.schema.json",
+  "id": "gliese710",
+  "title": "A visitor from the dark",
+  "blurb": "In 1.3 million years a small star passes through the Sun's comet cloud.",
+  "order": 3,
+  "anchor": 2,
+  "steps": [
+    {
+      "t": 0,
+      "travel": 2.5,
+      "target": {
+        "star": "Gliese 710"
+      },
+      "fov": 50,
+      "title": "Gliese 710, tonight",
+      "text": "A faint orange dwarf in Serpens, 62 light-years away, too dim to see without a telescope. It is heading our way."
+    },
+    {
+      "t": 1200000,
+      "travel": 8,
+      "target": {
+        "star": "Gliese 710"
+      },
+      "fov": 60,
+      "title": "1.2 million years from now",
+      "text": "Now only about five light-years away, it has brightened enough to see with the naked eye, and it is still coming."
+    },
+    {
+      "t": 1294000,
+      "travel": 12,
+      "target": {
+        "star": "Gliese 710"
+      },
+      "fov": 90,
+      "title": "Closest approach",
+      "text": "It passes about 10,700 times the Earth–Sun distance from us, inside the Oort cloud of comets, and shines at magnitude −3.",
+      "note": "Gaia DR3 astrometry, integrated through the Galaxy: 0.052 pc at 1.29 Myr."
+    },
+    {
+      "t": 1400000,
+      "travel": 8,
+      "target": {
+        "star": "Gliese 710"
+      },
+      "fov": 60,
+      "title": "And away again",
+      "text": "It recedes in the opposite part of the sky. Some of the comets it disturbed may fall towards the inner Solar System."
+    }
+  ]
+}

@@ -415,6 +415,10 @@ body.comparing #compare { color: var(--warm); }
 @keyframes pulseBorder { 50% { border-color: rgba(255, 201, 138, 0.7); } }
 .replay-intro { margin-top: 4px; padding: 10px 14px; text-align: left; font-size: 12.5px; color: var(--muted); border-radius: 12px; }
 .replay-intro:hover { color: var(--ink); background: rgba(255, 255, 255, 0.04); }
+.sc-by { font-size: 11px; color: var(--warm); opacity: 0.8; letter-spacing: 0.02em; margin-top: 2px; }
+.write-story { display: block; padding: 2px 14px 6px; font-size: 12.5px; color: var(--muted); text-decoration: none; border-radius: 12px; }
+.write-story span { color: var(--warm); margin-left: 2px; }
+.write-story:hover { color: var(--ink); }
 .loc-actions { display: flex; gap: 8px; }
 .loc-actions .ghost { flex: 1; }
 .results li.empty { cursor: default; font-size: 12px; color: var(--muted); line-height: 1.45; }

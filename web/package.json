@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "check-stories": "node scripts/check-stories.mjs",
+    "build": "node scripts/check-stories.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "film": "node film/capture.mjs"
   },

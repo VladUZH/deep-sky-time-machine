@@ -128,6 +128,8 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 /** DOM writes only when the value changes: unchanged writes still cost style and layout work every frame. */
+/** Text written by someone else (a story file) placed in HTML: never markup. */
+const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const setText = (el: HTMLElement, v: string) => { if (el.textContent !== v) el.textContent = v; };
 const setHTML = (el: HTMLElement, v: string) => { if (el.dataset.html !== v) (el.dataset.html = v), (el.innerHTML = v); };
 const setClass = (el: HTMLElement, v: string) => { if (el.className !== v) el.className = v; };
@@ -853,8 +855,8 @@ async function main() {
     def: Story; i: number; start: number; fromT: number; free: boolean;
     /** Arrival text shown (it waits for the facts of the destination moment). */
     arrived: boolean;
-    /** The story plays on by itself: each step holds long enough to read, then the next one starts. */
-    arrivedAt: number; hold: number; paused: boolean;
+    /** The story plays on by itself: the moment a step arrives, the journey to the next one begins. */
+    travel: number; paused: boolean;
     /** Where the visitor was before the story moved them, to go back afterwards. */
     home: { place: Place; theta: number; frame: "sky" | "earth" } | null;
   };
@@ -975,7 +977,7 @@ async function main() {
     if (def.frame) state.frame = def.frame;
     syncToggles();
     storyClockPrev = clockNow;
-    story = { def, i: 0, start: clockNow, fromT: state.t, free: false, arrived: false, arrivedAt: 0, hold: 0, paused: false, home: fromLink ? null : home };
+    story = { def, i: 0, start: clockNow, fromT: state.t, free: false, arrived: false, travel: 0, paused: false, home: fromLink ? null : home };
     syncStoryPause();
     storyBar.classList.remove("hidden");
     storyTitle.textContent = def.title;
@@ -983,11 +985,15 @@ async function main() {
     storyGo(i);
   }
 
-  function storyGo(i: number) {
+  /** Go to step i. `auto`: the story moving on by itself, so the caption just shown stays up during the journey. */
+  function storyGo(i: number, auto = false) {
     if (!story) return;
     i = clamp(i, 0, story.def.steps.length - 1);
     const st = story.def.steps[i];
-    Object.assign(story, { i, start: clockNow, fromT: state.t, free: false, arrived: false, arrivedAt: 0, hold: 0 });
+    const far = Math.abs(Math.log10(1 + st.t) - Math.log10(1 + state.t)) > 0.02;
+    // A step at the moment we are already at only needs the camera to turn: no waiting before the story starts.
+    const travel = Math.abs(st.t - state.t) < 1 ? Math.min(st.travel, 1) : st.travel;
+    Object.assign(story, { i, start: clockNow, fromT: state.t, free: false, arrived: false, travel });
     const name = deep.chapterFor(st.t);
     if (name) deep.ensure(name);
     const nextT = story.def.steps[i + 1]?.t;
@@ -995,10 +1001,10 @@ async function main() {
       const nn = deep.chapterFor(nextT);
       if (nn) deep.ensure(nn);
     }
-    // Departure: say where we are going. The step's own text waits for arrival, when it is true.
-    const far = Math.abs(Math.log10(1 + st.t) - Math.log10(1 + state.t)) > 0.02;
+    // Departure. Playing on, the last caption stays up while we travel, so there is time to read it. A jump the
+    // visitor asked for (Next, Back) says where we are going instead. The step's own text waits for arrival.
     capKey = "";
-    if (far) showCaption(cap(fmtAhead(st.t)), "", 0, "", { eyebrow: st.t > state.t ? "Travelling forward in time" : "Travelling back towards tonight" });
+    if (far && !auto) showCaption(cap(fmtAhead(st.t)), "", 0, "", { eyebrow: st.t > state.t ? "Travelling forward in time" : "Travelling back towards tonight" });
     storyCount.textContent = `${i + 1} / ${story.def.steps.length}`;
     storyPrev.disabled = i === 0;
     storyNextBtn.textContent = i === story.def.steps.length - 1 ? "Finish" : "Next";
@@ -1034,13 +1040,10 @@ async function main() {
   function storyTime(clock: number, srcKey: string) {
     if (!story) return;
     // A pause holds everything: the journey through time and the reading clock.
-    if (story.paused) {
-      story.start += clock - storyClockPrev;
-      story.arrivedAt += clock - storyClockPrev;
-    }
+    if (story.paused) story.start += clock - storyClockPrev;
     storyClockPrev = clock;
     const st = story.def.steps[story.i];
-    const p = clamp((clock - story.start) / Math.max(st.travel, 0.01), 0, 1);
+    const p = clamp((clock - story.start) / Math.max(story.travel, 0.01), 0, 1);
     const e = easeInOut(p);
     const a = Math.log10(1 + story.fromT), b = Math.log10(1 + st.t);
     state.t = Math.pow(10, a + (b - a) * e) - 1;
@@ -1049,19 +1052,15 @@ async function main() {
     if (p >= 1 && !story.arrived && (fresh || typeof st.text === "string")) {
       const text = typeof st.text === "string" ? st.text : st.text(ctx);
       story.arrived = true;
-      story.arrivedAt = clock;
-      // Long enough to read the caption at an easy pace (it fades in over about a second first).
-      const words = `${st.title} ${text} ${st.note ?? ""}`.split(/\s+/).length;
-      story.hold = clamp(2 + words * 0.3, 6, 15);
       capKey = "";
-      showCaption(st.title, text, 0, st.note ?? "");
+      showCaption(esc(st.title), esc(text), 0, esc(st.note ?? ""));
     }
-    // Play on: the next step starts by itself once this one has been read. The last step waits for "Finish".
+    // Play on: as soon as a step arrives the next journey begins (its caption stays up meanwhile, to be read).
+    // The last step waits for "Finish". "Next" fills as each journey runs.
     const last = story.i >= story.def.steps.length - 1;
-    const progress = last ? (story.arrived ? 1 : 0) : story.arrived ? clamp((clock - story.arrivedAt) / story.hold, 0, 1) : 0;
-    const shown = (Math.round(progress * 100) / 100).toFixed(2);
+    const shown = (Math.round(p * 100) / 100).toFixed(2);
     if (storyNextBtn.style.getPropertyValue("--p") !== shown) storyNextBtn.style.setProperty("--p", shown);
-    if (!last && story.arrived && !story.paused && clock - story.arrivedAt >= story.hold) storyGo(story.i + 1);
+    if (!last && story.arrived && !story.paused) storyGo(story.i + 1, true);
   }
   let storyClockPrev = 0;
   /** Pause or resume a playing story (Space, or the button in the story bar). */
@@ -1103,9 +1102,12 @@ async function main() {
   // Stories panel.
   const list = storiesPanel.querySelector(".story-list")!;
   list.innerHTML =
-    STORIES.map((s) => `<button class="story-card" data-id="${s.id}"><span class="sc-title">${s.title}</span><span class="sc-blurb">${s.blurb}</span></button>`).join("") +
+    STORIES.map((s) =>
+      `<button class="story-card" data-id="${esc(s.id)}"><span class="sc-title">${esc(s.title)}</span><span class="sc-blurb">${esc(s.blurb)}</span>` +
+      (s.by ? `<span class="sc-by">by @${esc(s.by)}</span>` : "") + `</button>`).join("") +
     `<div class="story-card zodiac"><span class="sc-title">Your star sign in a million years</span><span class="sc-blurb">Pick your sign and watch its stars drift apart.</span><div class="signs">${ZODIAC.map(([a, n]) => `<button data-sign="${a}">${n}</button>`).join("")}</div></div>` +
-    `<button class="replay-intro">↺ Replay the introduction</button>`;
+    `<button class="replay-intro">↺ Replay the introduction</button>` +
+    `<a class="write-story" href="https://github.com/VladUZH/deep-sky-time-machine/blob/main/CONTRIBUTING.md#write-a-story" target="_blank" rel="noopener">✎ Write your own story <span>→</span></a>`;
   list.querySelectorAll<HTMLButtonElement>("[data-id]").forEach((b) =>
     b.addEventListener("click", () => {
       storiesPanel.classList.add("hidden");
@@ -1118,6 +1120,7 @@ async function main() {
       startStory(zodiacStory(b.dataset.sign!));
     }),
   );
+  list.querySelector(".write-story")!.addEventListener("click", () => interaction("write-story"));
   list.querySelector(".replay-intro")!.addEventListener("click", () => {
     storiesPanel.classList.add("hidden");
     replayIntro();

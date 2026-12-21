@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Deep Sky Time Machine story",
+  "description": "A guided journey through the future sky. See CONTRIBUTING.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "blurb", "steps"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": {
+      "description": "Lower-case letters, digits and hyphens; the same as the file name without .json. Used in links: ?story=<id>.",
+      "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 40
+    },
+    "title": { "description": "Shown in the list of stories.", "type": "string", "minLength": 3, "maxLength": 48 },
+    "blurb": { "description": "One sentence under the title in the list.", "type": "string", "minLength": 10, "maxLength": 120 },
+    "by": {
+      "description": "Your GitHub username, credited in the list as \"by @you\". Required for community stories.",
+      "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$"
+    },
+    "order": { "description": "Built-in stories only: their position at the top of the list.", "type": "integer" },
+    "frame": {
+      "description": "\"sky\" (default) holds tonight's orientation so only the stars move; \"earth\" follows Earth's precessing axis.",
+      "enum": ["sky", "earth"]
+    },
+    "anchor": { "description": "Index of the step whose target should stand high in the sky (default 0).", "type": "integer", "minimum": 0 },
+    "steps": {
+      "type": "array", "minItems": 2, "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["t", "travel", "title", "text"],
+        "properties": {
+          "t": { "description": "Years from now (0 = tonight, up to 100,000,000).", "type": "number", "minimum": 0, "maximum": 100000000 },
+          "travel": { "description": "Seconds the journey to this moment takes (1 to 20).", "type": "number", "minimum": 1, "maximum": 20 },
+          "target": {
+            "description": "Where the camera looks: one named star, a constellation (IAU abbreviation such as \"Ori\"), the celestial pole, or the Galactic centre.",
+            "oneOf": [
+              { "type": "object", "additionalProperties": false, "required": ["star"], "properties": { "star": { "type": "string" } } },
+              { "type": "object", "additionalProperties": false, "required": ["con"], "properties": { "con": { "type": "string", "pattern": "^[A-Z][A-Za-z]{2}$" } } },
+              { "type": "object", "additionalProperties": false, "required": ["pole"], "properties": { "pole": { "const": true } } },
+              { "type": "object", "additionalProperties": false, "required": ["galacticCenter"], "properties": { "galacticCenter": { "const": true } } }
+            ]
+          },
+          "fov": { "description": "Field of view in degrees (20 to 140).", "type": "number", "minimum": 20, "maximum": 140 },
+          "title": { "description": "The caption's heading.", "type": "string", "minLength": 3, "maxLength": 60 },
+          "text": {
+            "description": "The caption (plain text). Placeholders filled from the simulation: {dead:Ori}, {total:Ori}, {poleStar}, {statShare}.",
+            "type": "string", "minLength": 10, "maxLength": 240
+          },
+          "note": { "description": "Small print under the caption: a source, or how certain this is.", "type": "string", "maxLength": 160 }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+name: Story idea
+description: Suggest a guided journey through the future sky, even if you are not going to write it yourself.
+title: "Story idea: "
+labels: ["story"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should people see?
+      description: The moments, roughly when they happen, and where to look. Links from the app's Share button are perfect.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: Papers or articles behind the dates, if you know any.
+  - type: checkboxes
+    id: write
+    attributes:
+      label: Writing it
+      options:
+        - label: I would like to write this story myself (see CONTRIBUTING.md)

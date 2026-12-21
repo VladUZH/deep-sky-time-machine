@@ -1,0 +1,50 @@
+{
+  "$schema": "./story.schema.json",
+  "id": "pole",
+  "title": "A new pole star",
+  "blurb": "Earth's axis wobbles like a spinning top. Polaris is only a temporary guide.",
+  "order": 2,
+  "steps": [
+    {
+      "t": 0,
+      "travel": 2.5,
+      "target": {
+        "pole": true
+      },
+      "fov": 80,
+      "title": "Polaris marks north, for now",
+      "text": "Earth's axis points within a degree of Polaris. Sailors have steered by it for centuries."
+    },
+    {
+      "t": 4000,
+      "travel": 6,
+      "target": {
+        "pole": true
+      },
+      "fov": 80,
+      "title": "The pole drifts away",
+      "text": "Earth's axis traces a slow circle every 26,000 years. In the year 6000 the pole star is {poleStar}."
+    },
+    {
+      "t": 11500,
+      "travel": 7,
+      "target": {
+        "pole": true
+      },
+      "fov": 80,
+      "title": "Vega takes over",
+      "text": "Around the year 13,500 the pole swings within about 6° of Vega, the brightest pole star of the whole cycle. Pole star now: {poleStar}."
+    },
+    {
+      "t": 26000,
+      "travel": 8,
+      "target": {
+        "pole": true
+      },
+      "fov": 80,
+      "title": "Full circle",
+      "text": "After one precession cycle the pole returns near Polaris, but the stars themselves have moved. Pole star now: {poleStar}.",
+      "note": "Precession: Vondrák, Capitaine & Wallace (2011)."
+    }
+  ]
+}

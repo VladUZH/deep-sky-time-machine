@@ -1,0 +1,71 @@
+{
+  "$schema": "./story.schema.json",
+  "id": "orion",
+  "title": "The fall of Orion",
+  "blurb": "The hunter's brightest stars are massive, and massive stars die young.",
+  "order": 1,
+  "steps": [
+    {
+      "t": 0,
+      "travel": 2.5,
+      "target": {
+        "con": "Ori"
+      },
+      "fov": 72,
+      "title": "Orion, tonight",
+      "text": "Betelgeuse, Rigel and the three belt stars are among the most massive stars you can see. They burn fast and will not last."
+    },
+    {
+      "t": 99000,
+      "travel": 6,
+      "target": {
+        "star": "Betelgeuse"
+      },
+      "fov": 64,
+      "title": "100,000 years from now",
+      "text": "Betelgeuse, a red supergiant 20 times the Sun's mass, is burning helium in its core. That phase is nearly over.",
+      "note": "Published estimate: Joyce et al. 2020 (~100,000 years). Some studies argue it could be far sooner."
+    },
+    {
+      "t": 101500,
+      "travel": 7,
+      "target": {
+        "star": "Betelgeuse"
+      },
+      "fov": 64,
+      "title": "Betelgeuse explodes",
+      "text": "For a few months it outshines the half Moon and casts shadows. Shown slowed down."
+    },
+    {
+      "t": 160000,
+      "travel": 6,
+      "target": {
+        "con": "Ori"
+      },
+      "fov": 72,
+      "title": "A nebula where the shoulder was",
+      "text": "The blast wave sweeps up gas into a glowing shell that grows for tens of thousands of years."
+    },
+    {
+      "t": 760000,
+      "travel": 8,
+      "target": {
+        "con": "Ori"
+      },
+      "fov": 72,
+      "title": "The belt breaks, then Rigel",
+      "text": "Alnilam, the middle of the belt, and then Rigel follow within a million years.",
+      "note": "Timings derived from published masses and ages; uncertain by tens of percent."
+    },
+    {
+      "t": 1400000,
+      "travel": 8,
+      "target": {
+        "con": "Ori"
+      },
+      "fov": 76,
+      "title": "Orion is gone",
+      "text": "Saiph, Alnitak and the rest go too. {dead:Ori} of the {total:Ori} stars that drew Orion have died."
+    }
+  ]
+}

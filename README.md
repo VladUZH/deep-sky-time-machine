@@ -111,14 +111,16 @@ population statistics).
   conserved. Every other star blurs into a fainter disc at its angular spread rate (transverse velocity
   error / distance, `stars_sigma.bin`). Clouds are mostly streaks along the direction of motion: the
   dominant error is distance, which scales the sideways speed. Toggle with `U`.
-- **Stories (M5, `web/src/tours.ts`).** Guided journeys that fly the camera and carry time from moment
+- **Stories (M5, `web/stories/*.json`, loaded by `web/src/tours.ts`).** Guided journeys that fly the camera and carry time from moment
   to moment: *The fall of Orion* (Betelgeuse's supernova, then the belt and Rigel), *A new pole star*
   (Polaris → Vega → Polaris), *A visitor from the dark* (Gliese 710 through the Oort cloud), *Around the
   Galaxy* (100 Myr) and *Your star sign in a million years* (any zodiac constellation). Captions that
   describe the sky are computed from the simulation at that moment (how far a figure has deformed, how
   many of its stars have died, the current pole star). Each story picks a sky rotation that puts its
   key moment on the meridian, and moves the viewer to Zürich or Paranal if that moment never rises high
-  from where they are. Arrow keys step, Esc exits; every step has its own link.
+  from where they are. A story plays by itself, each step leading straight into the next; Space pauses,
+  arrow keys step, Esc exits, and every step has its own link. **Anyone can add a story:** see
+  [CONTRIBUTING.md](CONTRIBUTING.md#write-a-story).
 - **The Milky Way turns.** As the Sun travels ~170° around the Galaxy in 100 Myr, the Galactic centre's
   direction swings across the sky, and the band shifts as the Sun bobs ±100 pc through the disk.
   The Magellanic Clouds and Andromeda stay put.
@@ -151,7 +153,7 @@ The sky is the interface; controls appear only when they mean something.
 - **Click the date** to type one: `12000`, `50k`, `1.5M`, `AD 3000`. **Home** or "↺ Tonight" glides back to the present.
 - **Speed menu** (click the speed): automatic or fixed rates, and *play backwards* (R) to watch figures re-form.
 - **Hover the dial** for the date under the cursor, or for the full story of a supernova marker.
-- **Stories** hide the controls they do not need, announce where they travel, show their text only on arrival (computed
+- **Stories** play by themselves, hide the controls they do not need, show their text only on arrival (computed
   from the simulation at that moment), and return you to your own place afterwards.
 - **Shared links** carry time, place, view, frame, layers, speed and direction. Locations found by the browser's location
   service are rounded to ~10 km. The chosen place is remembered between visits; returning visitors get a shorter intro.
@@ -231,8 +233,10 @@ web/             static site (Vite + TypeScript + three.js)
 
 ## Hosting and analytics
 
-The site is a static Vite build of `web/`, deployed to Vercel (Hobby, free) from the command line:
-`cd web && npx vercel deploy --prod`. The project is `deep-sky-time-machine`.
+The site is a static Vite build of `web/`, hosted on Vercel (Hobby, free; project `deep-sky-time-machine`,
+root directory `web`). Every push to `main` deploys the live site; every pull request gets its own preview
+link (a maintainer approves the build for pull requests from forks). GitHub Actions runs the story check and
+the build on each pull request (`.github/workflows/check.yml`).
 
 Visits are counted with Vercel Web Analytics (cookieless). The free plan counts page views only, so the app
 sends each kind of interaction once per visit as a virtual page, `/i/<name>` (`/i/play`, `/i/star`,

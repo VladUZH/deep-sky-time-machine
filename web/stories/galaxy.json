@@ -1,0 +1,50 @@
+{
+  "$schema": "./story.schema.json",
+  "id": "galaxy",
+  "title": "Around the Galaxy",
+  "blurb": "The Sun orbits the Milky Way. In 100 million years the sky is a different place.",
+  "order": 4,
+  "steps": [
+    {
+      "t": 0,
+      "travel": 2.5,
+      "target": {
+        "galacticCenter": true
+      },
+      "fov": 110,
+      "title": "The heart of the Milky Way",
+      "text": "The Galactic centre lies behind the star clouds of Sagittarius, 26,000 light-years away. The Sun circles it at about 240 km/s."
+    },
+    {
+      "t": 10000000,
+      "travel": 9,
+      "target": {
+        "galacticCenter": true
+      },
+      "fov": 110,
+      "title": "10 million years",
+      "text": "Every star near the Sun is on its own orbit. The neighbours we know drift away; new ones arrive."
+    },
+    {
+      "t": 50000000,
+      "travel": 10,
+      "target": {
+        "galacticCenter": true
+      },
+      "fov": 110,
+      "title": "50 million years",
+      "text": "The Sun has travelled about a quarter of the way round. {statShare}% of the bright stars are now statistical: today's catalogue cannot see who our neighbours will be."
+    },
+    {
+      "t": 100000000,
+      "travel": 10,
+      "target": {
+        "galacticCenter": true
+      },
+      "fov": 110,
+      "title": "100 million years",
+      "text": "The Sun is almost halfway round the Galaxy, and its centre has swung far across the sky. Not one of tonight's stars is where we left it.",
+      "note": "Orbits: galpy, MWPotential2014. The Milky Way glow is a painted model."
+    }
+  ]
+}

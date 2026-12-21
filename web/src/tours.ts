@@ -35,80 +35,40 @@ export interface Story {
   frame?: "sky" | "earth";
   /** Step whose target should stand high on the meridian (default: the first). */
   anchor?: number;
+  /** GitHub username of a community author (built-in stories have none). */
+  by?: string;
+  /** Built-in stories: their place at the top of the list. */
+  order?: number;
 }
 
-export const STORIES: Story[] = [
-  {
-    id: "orion",
-    title: "The fall of Orion",
-    blurb: "The hunter's brightest stars are massive, and massive stars die young.",
-    steps: [
-      { t: 0, travel: 2.5, target: { con: "Ori" }, fov: 72, title: "Orion, tonight",
-        text: "Betelgeuse, Rigel and the three belt stars are among the most massive stars you can see. They burn fast and will not last." },
-      { t: 99_000, travel: 6, target: { star: "Betelgeuse" }, fov: 64, title: "100,000 years from now",
-        text: "Betelgeuse, a red supergiant 20 times the Sun's mass, is burning helium in its core. That phase is nearly over.",
-        note: "Published estimate: Joyce et al. 2020 (~100,000 years). Some studies argue it could be far sooner." },
-      { t: 101_500, travel: 7, target: { star: "Betelgeuse" }, fov: 64, title: "Betelgeuse explodes",
-        text: "For a few months it outshines the half Moon and casts shadows. Shown slowed down." },
-      { t: 160_000, travel: 6, target: { con: "Ori" }, fov: 72, title: "A nebula where the shoulder was",
-        text: "The blast wave sweeps up gas into a glowing shell that grows for tens of thousands of years." },
-      { t: 760_000, travel: 8, target: { con: "Ori" }, fov: 72, title: "The belt breaks, then Rigel",
-        text: "Alnilam, the middle of the belt, and then Rigel follow within a million years.",
-        note: "Timings derived from published masses and ages; uncertain by tens of percent." },
-      { t: 1_400_000, travel: 8, target: { con: "Ori" }, fov: 76, title: "Orion is gone",
-        text: (c) => `Saiph, Alnitak and the rest go too. ${c.dead("Ori", 1_400_000).dead} of the ${c.dead("Ori", 1_400_000).total} stars that drew Orion have died.` },
-    ],
-  },
-  {
-    id: "pole",
-    title: "A new pole star",
-    blurb: "Earth's axis wobbles like a spinning top. Polaris is only a temporary guide.",
-    steps: [
-      { t: 0, travel: 2.5, target: { pole: true }, fov: 80, title: "Polaris marks north, for now",
-        text: "Earth's axis points within a degree of Polaris. Sailors have steered by it for centuries." },
-      { t: 4_000, travel: 6, target: { pole: true }, fov: 80, title: "The pole drifts away",
-        text: (c) => `Earth's axis traces a slow circle every 26,000 years. In the year 6000 the pole star is ${c.poleStar()}.` },
-      { t: 11_500, travel: 7, target: { pole: true }, fov: 80, title: "Vega takes over",
-        text: (c) => `Around the year 13,500 the pole swings within about 6° of Vega, the brightest pole star of the whole cycle. Pole star now: ${c.poleStar()}.` },
-      { t: 26_000, travel: 8, target: { pole: true }, fov: 80, title: "Full circle",
-        text: (c) => `After one precession cycle the pole returns near Polaris, but the stars themselves have moved. Pole star now: ${c.poleStar()}.`,
-        note: "Precession: Vondrák, Capitaine & Wallace (2011)." },
-    ],
-  },
-  {
-    id: "gliese710",
-    title: "A visitor from the dark",
-    blurb: "In 1.3 million years a small star passes through the Sun's comet cloud.",
-    anchor: 2, // it sweeps across the sky at closest approach: make sure that moment is high in the sky
-    steps: [
-      { t: 0, travel: 2.5, target: { star: "Gliese 710" }, fov: 50, title: "Gliese 710, tonight",
-        text: "A faint orange dwarf in Serpens, 62 light-years away, too dim to see without a telescope. It is heading our way." },
-      { t: 1_200_000, travel: 8, target: { star: "Gliese 710" }, fov: 60, title: "1.2 million years from now",
-        text: "Now only about five light-years away, it has brightened enough to see with the naked eye, and it is still coming." },
-      { t: 1_294_000, travel: 12, target: { star: "Gliese 710" }, fov: 90, title: "Closest approach",
-        text: "It passes about 10,700 times the Earth–Sun distance from us, inside the Oort cloud of comets, and shines at magnitude −3.",
-        note: "Gaia DR3 astrometry, integrated through the Galaxy: 0.052 pc at 1.29 Myr." },
-      { t: 1_400_000, travel: 8, target: { star: "Gliese 710" }, fov: 60, title: "And away again",
-        text: "It recedes in the opposite part of the sky. Some of the comets it disturbed may fall towards the inner Solar System." },
-    ],
-  },
-  {
-    id: "galaxy",
-    title: "Around the Galaxy",
-    blurb: "The Sun orbits the Milky Way. In 100 million years the sky is a different place.",
-    steps: [
-      { t: 0, travel: 2.5, target: { galacticCenter: true }, fov: 110, title: "The heart of the Milky Way",
-        text: "The Galactic centre lies behind the star clouds of Sagittarius, 26,000 light-years away. The Sun circles it at about 240 km/s." },
-      { t: 10_000_000, travel: 9, target: { galacticCenter: true }, fov: 110, title: "10 million years",
-        text: "Every star near the Sun is on its own orbit. The neighbours we know drift away; new ones arrive." },
-      { t: 50_000_000, travel: 10, target: { galacticCenter: true }, fov: 110, title: "50 million years",
-        text: (c) => `The Sun has travelled about a quarter of the way round. ${Math.round(c.statShare() * 100)}% of the bright stars are now statistical: today's catalogue cannot see who our neighbours will be.` },
-      { t: 100_000_000, travel: 10, target: { galacticCenter: true }, fov: 110, title: "100 million years",
-        text: "The Sun is almost halfway round the Galaxy, and its centre has swung far across the sky. Not one of tonight's stars is where we left it.",
-        note: "Orbits: galpy, MWPotential2014. The Milky Way glow is a painted model." },
-    ],
-  },
-];
+/**
+ * The stories are files in web/stories/ (one JSON file each; see CONTRIBUTING.md), checked by
+ * `npm run check-stories` and bundled at build time. A caption can quote the simulation through placeholders:
+ *   {dead:Ori} / {total:Ori}  stars of a constellation that have died by the step's moment / that drew it
+ *   {poleStar}                the pole star at that moment ("no bright star" if none)
+ *   {statShare}               percentage of the bright stars that are statistical
+ */
+type StoryFile = Omit<Story, "steps"> & { steps: (Omit<Step, "text"> & { text: string })[] };
+const files = import.meta.glob<StoryFile>(["../stories/*.json", "!../stories/story.schema.json"], { eager: true, import: "default" });
+
+/** Fill a caption's placeholders from the simulation at the step's moment. */
+function filled(text: string, t: number): Step["text"] {
+  if (!/\{[a-zA-Z]+(:[A-Za-z]{3})?\}/.test(text)) return text;
+  return (c) =>
+    text.replace(/\{([a-zA-Z]+)(?::([A-Za-z]{3}))?\}/g, (all, key: string, con?: string) => {
+      if (key === "dead" && con) return String(c.dead(con, t).dead);
+      if (key === "total" && con) return String(c.dead(con, t).total);
+      if (key === "poleStar") return c.poleStar();
+      if (key === "statShare") return String(Math.round(c.statShare() * 100));
+      return all;
+    });
+}
+
+/** Built-in stories first (in their set order), then the community's, by title. */
+export const STORIES: Story[] = Object.values(files)
+  .filter((f) => Array.isArray(f.steps))
+  .map((f) => ({ ...f, steps: f.steps.map((st) => ({ ...st, text: filled(st.text, st.t) })) }))
+  .sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || a.title.localeCompare(b.title));
 
 export const ZODIAC: [string, string][] = [
   ["Ari", "Aries"], ["Tau", "Taurus"], ["Gem", "Gemini"], ["Cnc", "Cancer"], ["Leo", "Leo"], ["Vir", "Virgo"],
