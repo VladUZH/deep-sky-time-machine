@@ -24,6 +24,10 @@ export function startAnalytics() {
     },
   });
   pageview({ route: "/", path: "/" });
+  // Links we post carry "?from=reddit" and the like: counted as "/from/reddit", so we can see which posts people
+  // came from (apps often hide the referrer). The app drops the tag when it rewrites its address.
+  const from = (new URLSearchParams(location.search).get("from") ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24);
+  if (from) pageview({ route: `/from/${from}`, path: `/from/${from}` });
 }
 
 /** Count that this visit did something ("play", "story/orion", ...). Only the first time per visit is sent. */
