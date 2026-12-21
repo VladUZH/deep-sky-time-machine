@@ -9,6 +9,8 @@ neighbours arrive.
 
 <!-- TODO: hero GIF / video -->
 
+**Live:** https://deep-sky-time-machine.vercel.app (desktop browsers)
+
 ## Run it
 
 ```bash
@@ -226,3 +228,14 @@ web/             static site (Vite + TypeScript + three.js)
 - Precession: IAU SOFA via ERFA (pyerfa).
 - Coastlines: Natural Earth via `world-atlas`.
 - Code licence: to be decided.
+
+## Hosting and analytics
+
+The site is a static Vite build of `web/`, deployed to Vercel (Hobby, free) from the command line:
+`cd web && npx vercel deploy --prod`. The project is `deep-sky-time-machine`.
+
+Visits are counted with Vercel Web Analytics (cookieless). The free plan counts page views only, so the app
+sends each kind of interaction once per visit as a virtual page, `/i/<name>` (`/i/play`, `/i/star`,
+`/i/story/orion`, …); the dashboard's Pages panel shows how many visits used each feature. The address's query
+string (time, latitude, longitude) is stripped before anything is sent, and film mode is never counted. See
+`web/src/analytics.ts`. Free-plan limits: 50,000 page views a month, data guaranteed for one month.

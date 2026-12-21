@@ -190,7 +190,7 @@ const V1: Script = {
     from: 70.6, fadeUi: false,
     html: `<div class="fe-mark"><span></span></div><div class="fe-title">Deep Sky <em>Time Machine</em></div>
       <div class="fe-sub">The night sky over the next 100 million years</div>
-      <div class="fe-url">${(new URLSearchParams(location.search).get("url") ?? "github.com/VladUZH").replace(/[<>&"']/g, "").slice(0, 80)}</div>
+      <div class="fe-url">${(new URLSearchParams(location.search).get("url") ?? "deep-sky-time-machine.vercel.app").replace(/[<>&"']/g, "").slice(0, 80)}</div>
       <div class="fe-credits">Hipparcos · Gaia DR3 (ESA/Gaia/DPAC) · HYG v4.1 · Orbits: galpy · Stellarium sky cultures</div>`,
   },
 };

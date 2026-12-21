@@ -129,10 +129,12 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* caption */
 #caption {
-  position: absolute; top: 15vh; left: 50%; translate: -50% 0; text-align: center; width: min(760px, 70vw);
-  opacity: 0; transform: translateY(8px); transition: opacity 0.9s ease, transform 0.9s ease;
+  /* One transform for both the centring and the rise: the production minifier drops a separate `translate`
+     from a rule that also sets `transform`, which pushed the caption off centre on the live site. */
+  position: absolute; top: 15vh; left: 50%; text-align: center; width: min(760px, 70vw);
+  opacity: 0; transform: translate(-50%, 8px); transition: opacity 0.9s ease, transform 0.9s ease;
 }
-#caption.show { opacity: 1; transform: none; }
+#caption.show { opacity: 1; transform: translate(-50%, 0); }
 #caption::before {
   content: ""; position: absolute; inset: -40px -80px; z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, rgba(2, 4, 14, 0.62), rgba(2, 4, 14, 0));
