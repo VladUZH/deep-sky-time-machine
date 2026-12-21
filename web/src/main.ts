@@ -1807,8 +1807,11 @@ async function main() {
     const deepName = deep.chapterFor(state.t);
     const deepCh = deepName ? deep.loaded.get(deepName) ?? null : null;
     if (deepName && !deepCh) deep.ensure(deepName);
-    // Prefetch: the first era once the page has settled, and the next era once past the middle of this one.
-    if (!deepName && clock > 5) deep.ensure("B");
+    // Prefetch the next era once past the middle of this one.
+    // The first era (about 5 MB) loads only once the visitor is on the way there, past 150,000 years: fetching
+    // it for everyone halved how many visits the free hosting can serve. A drag straight into deep time shows
+    // the straight-line stars (and "Loading orbits") for the second or two it takes to arrive.
+    if (!deepName && state.t > 1.5e5) deep.ensure("B");
     if (deepName && deepName !== "MC") {
       const order = ["B", "C", "D", "E"], k = order.indexOf(deepName), r = deep.meta.chapters[deepName].range;
       if (order[k + 1] && Math.log10(state.t) > (Math.log10(r[0] * 1e6) + Math.log10(r[1] * 1e6)) / 2) deep.ensure(order[k + 1]);
